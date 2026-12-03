@@ -1,0 +1,94 @@
+<!-- Custom Wazuh Rules for MikroTik CCR1009 HA & Zero-Leak SOC Lab -->
+<group name="mikrotik,network,">
+
+  <!-- Base parent rule matching decoded MikroTik RouterOS syslog -->
+  <rule id="100100" level="0">
+    <decoded_as>mikrotik-routeros</decoded_as>
+    <description>MikroTik RouterOS event grouped.</description>
+  </rule>
+
+  <!-- 1. Zero-Leak RFC1918 Private Network Egress Block -->
+  <rule id="100101" level="7">
+    <if_sid>100100</if_sid>
+    <match>LAB-BLOCK-CORP</match>
+    <description>MikroTik Zero-Leak: Blocked lab traffic toward upstream private/RFC1918 network ($(srcip) -> $(dstip)).</description>
+    <mitre>
+      <id>T1046</id>
+      <id>T1018</id>
+    </mitre>
+    <group>firewall_drop,zero_leak,recon,</group>
+  </rule>
+
+  <!-- 2. Zero-Leak Default-Deny Non-Allowlisted Egress Drop -->
+  <rule id="100102" level="5">
+    <if_sid>100100</if_sid>
+    <match>LAB-EGRESS-DROP</match>
+    <description>MikroTik Zero-Leak: Blocked non-allowlisted outbound traffic ($(srcip) -> $(dstip):$(dstport) $(protocol)).</description>
+    <mitre>
+      <id>T1046</id>
+      <id>T1571</id>
+    </mitre>
+    <group>firewall_drop,zero_leak,</group>
+  </rule>
+
+  <!-- 3. Inbound WAN Drop on ether1 (low noise level 3) -->
+  <rule id="100103" level="3">
+    <if_sid>100100</if_sid>
+    <match>WAN-DROP</match>
+    <description>MikroTik Perimeter: Dropped unsolicited inbound WAN packet on ether1.</description>
+    <group>firewall_drop,perimeter,</group>
+  </rule>
+
+  <!-- 4. High Availability VRRP Failover State Transition -->
+  <rule id="100104" level="8">
+    <if_sid>100100</if_sid>
+    <match>now BACKUP|now MASTER</match>
+    <description>MikroTik HA Alert: VRRP state changed on $(srcintf) -> $(status).</description>
+    <group>availability,vrrp,ha_failover,</group>
+  </rule>
+
+  <!-- 5. Netwatch WAN Health Down / Up -->
+  <rule id="100105" level="9">
+    <if_sid>100100</if_sid>
+    <match>WAN DOWN</match>
+    <description>MikroTik HA Critical: Netwatch detected WAN DOWN and lowered VRRP priority.</description>
+    <group>availability,vrrp,wan_down,</group>
+  </rule>
+
+  <rule id="100106" level="4">
+    <if_sid>100100</if_sid>
+    <match>WAN UP</match>
+    <description>MikroTik HA Recovery: Netwatch detected WAN UP and restored VRRP priority.</description>
+    <group>availability,vrrp,wan_up,</group>
+  </rule>
+
+  <!-- 6. MikroTik Authentication Failure & Brute Force Correlation (MITRE T1110) -->
+  <rule id="100110" level="6">
+    <if_sid>100100</if_sid>
+    <match>login failure for user</match>
+    <description>MikroTik Authentication Failure: Failed login for user $(dstuser) from $(srcip) via $(protocol).</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failed,pci_dss_10.2.4,</group>
+  </rule>
+
+  <rule id="100111" level="10" frequency="5" timeframe="60">
+    <if_matched_sid>100110</if_matched_sid>
+    <same_source_ip />
+    <description>MikroTik Brute-Force Attack: 5+ failed logins in 60s from $(srcip) targeting $(dstuser).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,brute_force,attack,</group>
+  </rule>
+
+  <!-- 7. MikroTik Admin Successful Login -->
+  <rule id="100112" level="3">
+    <if_sid>100100</if_sid>
+    <match>logged in from</match>
+    <description>MikroTik Authentication Success: User $(dstuser) logged in from $(srcip) via $(protocol).</description>
+    <group>authentication_success,</group>
+  </rule>
+
+</group>

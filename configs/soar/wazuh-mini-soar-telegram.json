@@ -1,0 +1,70 @@
+{
+  "name": "Wazuh Mini-SOAR -> Telegram SOC Alerting",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wazuh-soc",
+        "options": {}
+      },
+      "id": "node-webhook-wazuh",
+      "name": "Wazuh Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "wazuh-soc-alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "const a = $input.first().json.body || $input.first().json;\nconst lvl = Number(a.rule_level || 0);\n\nlet badge = '🟡 MEDIUM';\nif (lvl >= 10) badge = '🔴 CRITICAL';\nelse if (lvl >= 8) badge = '🟠 HIGH';\n\nconst msg = [\n  `🚨 *[SOC MINI-SOAR | ${badge} — LEVEL ${lvl}]*`,\n  `📌 *Rule ${a.rule_id}:* ${a.rule_description}`,\n  `🎯 *MITRE ATT&CK:* ${a.mitre_id} (${a.mitre_tactic})`,\n  `🌐 *Source IP:* \\`${a.srcip}\\` → *Dest:* \\`${a.dstip}\\` (Port: ${a.dstport} / ${a.protocol})`,\n  `👤 *Target User:* \\`${a.dstuser}\\``,\n  `🕒 *Timestamp:* ${a.timestamp}`,\n  `📄 *Raw Log:*`,\n  `\\`\\`${a.full_log}\\`\\``\n].join('\\n');\n\nreturn [{ json: { severity: badge, level: lvl, rule_id: a.rule_id, srcip: a.srcip, telegram_message: msg } }];"
+      },
+      "id": "node-format-soc",
+      "name": "Classify & Format SOC Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.telegram_message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "node-telegram-send",
+      "name": "Send Telegram SOC Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [780, 300]
+    }
+  ],
+  "connections": {
+    "Wazuh Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Classify & Format SOC Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify & Format SOC Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram SOC Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

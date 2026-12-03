@@ -1,0 +1,11 @@
+*.env
+.env*
+*.pem
+*.key
+*.crt
+*secret*
+*token*
+*.pcap
+*.pcapng
+.DS_Store
+Thumbs.db

@@ -1,0 +1,47 @@
+﻿=== LIVE VRRP WAN FAILOVER TEST START 2026-12-02 16:03:12 ===
+[16:03:12] #1 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:13] #2 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:14] #3 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:15] #4 Reply from 1.1.1.1: bytes=32 time=8ms TTL=56
+[16:03:16] #5 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:17] #6 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:17] #7 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:18] #8 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:19] #9 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:20] #10 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:21] #11 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:22] #12 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:23] #13 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:24] #14 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:25] #15 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:26] #16 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:27] #17 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:28] #18 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:29] #19 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:30] #20 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:30] #21 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:31] #22 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:32] #23 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:33] #24 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:34] #25 Reply from 1.1.1.1: bytes=32 time=4ms TTL=56
+[16:03:35] #26 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:36] #27 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:37] #28 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:38] #29 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:39] #30 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:40] #31 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:41] #32 Request timed out.
+[16:03:43] #33 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:44] #34 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:45] #35 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:45] #36 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:46] #37 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:47] #38 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:48] #39 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:49] #40 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:50] #41 Reply from 1.1.1.1: bytes=32 time=3ms TTL=56
+[16:03:51] #42 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:52] #43 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:53] #44 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+[16:03:54] #45 Reply from 1.1.1.1: bytes=32 time=2ms TTL=56
+=== TEST END 2026-12-02 16:03:55 ===

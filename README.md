@@ -1,0 +1,113 @@
+# Sentinel HA-SOC Lab
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Hardware: Dual CCR1009 + LGS328C](https://img.shields.io/badge/Hardware-Dual%20MikroTik%20CCR1009%20%2B%20LGS328C-orange)](docs/02-l3-vrrp-ha-and-zeroleak.md)
+[![SIEM: Wazuh v4.14.11](https://img.shields.io/badge/SIEM-Wazuh%20v4.14.11-00A9E5)](docs/03-wazuh-siem-and-mini-soar.md)
+[![SOAR: n8n Mini-SOAR](https://img.shields.io/badge/SOAR-n8n%20%E2%86%92%20Telegram-EA4B71)](configs/soar/wazuh-mini-soar-telegram.json)
+[![Framework: MITRE ATT&CK](https://img.shields.io/badge/Framework-MITRE%20ATT%26CK-red)](evidence/screenshots/07-wazuh-mitre-attack-dashboard.png)
+
+> **Enterprise-Grade High Availability Network (L2 VLAN Partitioning + Dual MikroTik CCR1009 VRRP), Zero-Leak Egress Containment, Wazuh SIEM (Custom PCRE2 Decoders & MITRE ATT&CK Rules), and n8n Mini-SOAR Alerting — Built & Verified End-to-End on Physical Hardware.**
+
+---
+
+## Executive Summary & Verified Metrics
+
+This project demonstrates a complete, defense-in-depth **Network Security & Blue Team SOC** lab engineered on physical enterprise-class hardware under strict corporate upstream isolation constraints (zero leaked RFC1918 probes, zero rogue L2 broadcasts, and Air-Gap DPI containment):
+
+| Engineering Domain | Implementation | Verified Result |
+| :--- | :--- | :--- |
+| **L2 Zone Segmentation** | 1× **Linksys LGS328C** partitioned into `VLAN 100` (WAN) & `VLAN 10` (LAN) + PVID + **Ingress Filtering** | 100% L2 broadcast isolation; Port 2 physical fault cleanly migrated to Port 7 |
+| **L3 High Availability** | 2× **MikroTik CCR1009** VRRP v3 (`VIP 10.10.10.1/32`, Priority `200` vs `100`) + **Netwatch WAN Tracking** | **~2s failover convergence** (`44/45` pings succeeded, only `1` RTO during hard WAN cut) + auto-preempt recovery |
+| **Zero-Leak Containment** | 15 identical firewall filter rules on **both** routers + L2 stealth (`LAN-ONLY`) + **Air-Gap Mode** kill-switch | `100%` drop on RFC1918 egress (`LAB-BLOCK-CORP`) & non-allowlisted ports (`LAB-EGRESS-DROP`) |
+| **SIEM & Detection Eng.** | **Wazuh v4.14.11** (Docker Single-Node + TLS) + custom **PCRE2 XML Decoders** & **MITRE ATT&CK Rules** | Real-time `UDP/514` ingestion (`~2.2 GB` RAM) mapping **`T1046`, `T1018`, `T1571`, `T1110`** |
+| **Mini-SOAR Automation** | `wazuh-integratord` (`custom-n8n.py`, `Level >= 7`) → **n8n** Webhook → **Telegram Bot** | **`< 3s`** end-to-end alert delivery for correlated **Level 10 Brute-Force (`Rule 100111`)** |
+
+---
+
+## Physical & Logical Architecture
+
+> Editable diagram source: [`topology/ha-1isp-vrrp-soc-architecture.drawio`](topology/ha-1isp-vrrp-soc-architecture.drawio)
+
+```text
+                      [ 1× Upstream DHCP Link (Enterprise Perimeter) ]
+                                             │
+                                          Port 1
+             ┌───────────────────────────────┴───────────────────────────────┐
+             │      LINKSYS LGS328C — VLAN 100 (WANUPSTREAM, PVID 100)       │
+             │         Port 1 (Uplink)  │  Port 7 (CCR1)  │  Port 3 (CCR2)   │
+             └──────────────────────────┴────────┬────────┴────────┬─────────┘
+               ═════ L2 VLAN WALL (Ingress Filtering: Enabled) ════│═══════
+                                         ether1  │                 │  ether1
+                                     ┌───────────▼──┐         ┌────▼─────────┐
+                                     │ CCR1-MASTER  │         │ CCR2-BACKUP  │
+                                     │ 10.10.10.2   │◄─VRRP──►│ 10.10.10.3   │
+                                     │ Priority 200 │ VIP .1  │ Priority 100 │
+                                     │ + Netwatch   │  (/32)  │ + 15 FW Rules│
+                                     └───────────┬──┘         └────┬─────────┘
+                                         ether4  │                 │  ether4
+             ┌───────────────────────────────────┴────────┬────────┴─────────┐
+             │        LINKSYS LGS328C — VLAN 10 (LANLAB, PVID 10)            │
+             │          Port 4 (CCR1)   │  Port 5 (CCR2)  │  Port 6 (Host)   │
+             └──────────────────────────┴─────────────────┴────────┬─────────┘
+                                                                   │
+                       ┌───────────────────────────────────────────▼──────────────────────┐
+                       │  SIEM & SOAR Host (10.10.10.50/24 — Docker Desktop / WSL2)       │
+                       │  • Wazuh v4.14.11 (UDP/514 Syslog + PCRE2 Decoders + MITRE Rules)│
+                       │  • n8n Mini-SOAR (Webhook -> Severity Classifier -> Telegram Bot)│
+                       └──────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Live Verification Highlights
+
+### 1. Zero-Leak Firewall Enforcement & Drop Telemetry (`CCR1009`)
+![Zero-Leak Firewall Rules](evidence/screenshots/03-ccr1-zero-leak-firewall.png)
+
+### 2. Synchronized VRRP WAN Failover (`16:03:39`) & Auto-Recovery (`16:06:27`)
+- **CCR1-MASTER** (Netwatch lowers priority `200 → 50` on WAN down, restores `200` on WAN up):
+![CCR1 Failover Recovery](evidence/screenshots/05a-ccr1-vrrp-failover-recovery.png)
+- **CCR2-BACKUP** (Takes over `MASTER` at the exact same second `16:03:39`, hands back at `16:06:27` with 15 identical firewall rules active):
+![CCR2 Takeover](evidence/screenshots/05b-ccr2-failover-takeover.png)
+- Full 45-second timestamped ping log (`44/45` replies, single RTO at `16:03:41`): [`evidence/vrrp-failover-ping-log.txt`](evidence/vrrp-failover-ping-log.txt)
+
+### 3. Wazuh SIEM Detection Engineering (`Rule 100111` — MITRE `T1110` Brute Force)
+![Wazuh T1110 Correlation Detail](evidence/screenshots/06b-wazuh-t1110-bruteforce-detail.png)
+
+### 4. MITRE ATT&CK Coverage Dashboard (`T1046`, `T1018`, `T1571`, `T1110`)
+![Wazuh MITRE ATT&CK Dashboard](evidence/screenshots/07-wazuh-mitre-attack-dashboard.png)
+
+### 5. Real-Time Mini-SOAR Alerting (`Wazuh → n8n → Telegram`)
+![Mini-SOAR Telegram Alert](evidence/screenshots/08-mini-soar-telegram-alert.png)
+
+---
+
+## Repository Structure & Detailed Runbooks
+
+| Path | Description |
+| :--- | :--- |
+| [`docs/01-l2-vlan-segmentation.md`](docs/01-l2-vlan-segmentation.md) | Linksys LGS328C 802.1Q partitioning, PVID, Ingress Filtering, & Port 2→7 fault recovery |
+| [`docs/02-l3-vrrp-ha-and-zeroleak.md`](docs/02-l3-vrrp-ha-and-zeroleak.md) | Dual CCR1009 VRRP `/32` design, Netwatch anti-blackhole failover, & L2–L7 Zero-Leak model |
+| [`docs/03-wazuh-siem-and-mini-soar.md`](docs/03-wazuh-siem-and-mini-soar.md) | Wazuh v4.14.11 deployment, PCRE2 decoder debugging (`wazuh-logtest`), & n8n Mini-SOAR pipeline |
+| [`configs/mikrotik/`](configs/mikrotik/) | Sanitized RouterOS v7 configs (`CCR1`, `CCR2`, and `Air-Gap Mode` kill-switch) |
+| [`configs/wazuh/`](configs/wazuh/) | Custom MikroTik PCRE2 decoders, MITRE ATT&CK XML rules, `ossec.conf` snippet, & `custom-n8n.py` |
+| [`configs/soar/`](configs/soar/) | Ready-to-import `n8n` Mini-SOAR Telegram workflow JSON (zero hardcoded secrets) |
+| [`evidence/`](evidence/) | 13 OPSEC-sanitized verification screenshots + live 45s failover ping log |
+
+---
+
+## Roadmap (Iterative Lab Expansion)
+- [x] **Phase 1:** Linksys LGS328C 802.1Q VLAN Partitioning + PVID + Ingress Filtering
+- [x] **Phase 2:** Dual MikroTik CCR1009 VRRP HA + Netwatch WAN Tracking + 15-Rule Zero-Leak Firewall
+- [x] **Phase 3:** Wazuh v4.14.11 SIEM + Custom PCRE2 MikroTik Decoders & MITRE ATT&CK Correlation Rules
+- [x] **Phase 3B:** n8n Mini-SOAR Real-Time Telegram Alerting (`Level >= 7`)
+- [ ] **Phase 4:** Deploy Wazuh Endpoint Agents (Ubuntu Linux + Windows Sysmon) & Air-Gap Adversary Simulation
+- [ ] **Phase 5:** Automated Active Containment (n8n → MikroTik REST/SSH Auto-Blacklist with Telegram Human-in-the-Loop Approval)
+- [ ] **Phase 6:** Export Sanitized Lab Detections to Multi-SIEM Sigma Rules (`pySigma` → Palo Alto XQL / CrowdStrike CQL / Splunk SPL)
+
+---
+
+## Author
+**Muhammad Nur Haqiqi, S.Kom.** — Network & Blue Team / SOC Security Enthusiast
+- Portfolio: [fenrir717.github.io](https://fenrir717.github.io)
+- GitHub: [@Fenrir717](https://github.com/Fenrir717)

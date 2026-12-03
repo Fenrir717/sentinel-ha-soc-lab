@@ -1,0 +1,32 @@
+<!-- Custom Wazuh Decoders for MikroTik RouterOS v7 (CCR1009 HA + Zero-Leak Lab) -->
+<decoder name="mikrotik-routeros">
+  <prematch type="pcre2">^(?:firewall,|vrrp,|script,|system,)</prematch>
+</decoder>
+
+<decoder name="mikrotik-fw-drop">
+  <parent>mikrotik-routeros</parent>
+  <prematch type="pcre2" offset="after_parent">^info\s+(?:LAB-BLOCK-CORP|LAB-EGRESS-DROP|WAN-DROP|CCR-OUT-BLOCK-CORP)</prematch>
+  <regex type="pcre2" offset="after_parent">info\s+(\S+)\s+\S+:\s+in:(\S+)\s+out:(\S+),.*proto\s+(\S+).*,\s+(\d+\.\d+\.\d+\.\d+)(?::\d+)?->(\d+\.\d+\.\d+\.\d+)(?::(\d+))?</regex>
+  <order>action,srcintf,dstintf,protocol,srcip,dstip,dstport</order>
+</decoder>
+
+<decoder name="mikrotik-login-fail">
+  <parent>mikrotik-routeros</parent>
+  <prematch type="pcre2" offset="after_parent">login failure for user </prematch>
+  <regex type="pcre2" offset="after_prematch">(\S+)\s+from\s+(\d+\.\d+\.\d+\.\d+)\s+via\s+(\S+)</regex>
+  <order>dstuser,srcip,protocol</order>
+</decoder>
+
+<decoder name="mikrotik-login-ok">
+  <parent>mikrotik-routeros</parent>
+  <prematch type="pcre2" offset="after_parent">user \S+ logged in from </prematch>
+  <regex type="pcre2" offset="after_parent">user\s+(\S+)\s+logged in from\s+(\d+\.\d+\.\d+\.\d+)\s+via\s+(\S+)</regex>
+  <order>dstuser,srcip,protocol</order>
+</decoder>
+
+<decoder name="mikrotik-vrrp">
+  <parent>mikrotik-routeros</parent>
+  <prematch type="pcre2" offset="after_parent">^info\s+\S+\s+now\s+(?:MASTER|BACKUP)</prematch>
+  <regex type="pcre2" offset="after_parent">info\s+(\S+)\s+now\s+(MASTER|BACKUP)</regex>
+  <order>srcintf,status</order>
+</decoder>
