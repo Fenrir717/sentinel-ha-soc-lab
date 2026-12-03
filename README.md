@@ -103,7 +103,7 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 - [x] **Phase 2:** Dual MikroTik CCR1009 VRRP HA + Netwatch WAN Tracking + 15-Rule Zero-Leak Firewall
 - [x] **Phase 3:** Wazuh v4.14.11 SIEM + Custom PCRE2 MikroTik Decoders & MITRE ATT&CK Correlation Rules
 - [x] **Phase 3B:** n8n Mini-SOAR Real-Time Telegram Alerting (`Level >= 7`)
-- [ ] **Phase 4:** Deploy Wazuh Endpoint Agents (Ubuntu Linux + Windows Sysmon) & Air-Gap Adversary Simulation
+- [ ] **Phase 4:** Deploy Wazuh Endpoint Agents (Ubuntu Linux + Windows Sysmon) & **Suricata L7 IDS** (`eve.json` + Linksys SPAN Port Mirroring) for Air-Gap Adversary Simulation
 - [ ] **Phase 5:** Automated Active Containment (n8n → MikroTik REST/SSH Auto-Blacklist with Telegram Human-in-the-Loop Approval)
 - [ ] **Phase 6:** Export Sanitized Lab Detections to Multi-SIEM Sigma Rules (`pySigma` → Palo Alto XQL / CrowdStrike CQL / Splunk SPL)
 
