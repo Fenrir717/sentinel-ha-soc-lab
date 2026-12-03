@@ -26,7 +26,9 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 
 ## Physical & Logical Architecture
 
-> Editable diagram source: [`topology/ha-1isp-vrrp-soc-architecture.drawio`](topology/ha-1isp-vrrp-soc-architecture.drawio)
+![Sentinel HA-SOC Lab Architecture](topology/ha-1isp-vrrp-soc-architecture.png)
+
+> Editable diagram source: [`topology/ha-1isp-vrrp-soc-architecture.drawio`](topology/ha-1isp-vrrp-soc-architecture.drawio) *(Note: Due to a physical fault on Switch Port 2, `CCR1-MASTER ether1` was cleanly migrated to `Port 7` on `VLAN 100`.)*
 
 ```text
                       [ 1× Upstream DHCP Link (Enterprise Perimeter) ]
