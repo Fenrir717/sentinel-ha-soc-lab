@@ -1,35 +1,99 @@
-<!-- Sentinel HA-SOC Lab: Suricata L7 IDS High-Severity MITRE ATT&CK Rules -->
+<!-- Sentinel HA-SOC Lab: Suricata L7 OWASP Top 10, Nmap Recon & Active Response MITRE ATT&CK Rules -->
 <group name="suricata,soc_l7,">
 
   <rule id="100201" level="10">
     <if_sid>86601</if_sid>
     <field name="alert.signature" type="pcre2">(?i)SQL Injection|UNION SELECT</field>
-    <description>Suricata L7 IDS: SQL Injection attempt detected ($(alert.signature)) from $(src_ip) to $(dest_ip):$(dest_port)</description>
+    <description>Suricata L7 IDS [OWASP A03]: SQL Injection attempt detected ($(alert.signature)) from $(src_ip) to $(dest_ip):$(dest_port)</description>
     <mitre>
       <id>T1190</id>
     </mitre>
-    <group>attack,web,sqli,pci_dss_6.5.1,</group>
+    <group>attack,web,sqli,owasp_a03,</group>
   </rule>
 
   <rule id="100202" level="10">
     <if_sid>86601</if_sid>
     <field name="alert.signature" type="pcre2">(?i)Path Traversal|/etc/passwd|Directory Traversal</field>
-    <description>Suricata L7 IDS: Path Traversal / LFI attempt detected ($(alert.signature)) from $(src_ip) to $(dest_ip):$(dest_port)</description>
+    <description>Suricata L7 IDS [OWASP A01]: Path Traversal / LFI attempt detected ($(alert.signature)) from $(src_ip) to $(dest_ip):$(dest_port)</description>
     <mitre>
       <id>T1190</id>
       <id>T1083</id>
     </mitre>
-    <group>attack,web,lfi,pci_dss_6.5.1,</group>
+    <group>attack,web,lfi,owasp_a01,</group>
   </rule>
 
   <rule id="100203" level="8">
     <if_sid>86601</if_sid>
     <field name="alert.signature" type="pcre2">(?i)Suspicious Scanner|sqlmap|nikto|nmap|gobuster|ET SCAN</field>
-    <description>Suricata L7 IDS: Automated vulnerability scanner / recon detected ($(alert.signature)) from $(src_ip)</description>
+    <description>Suricata L7 IDS [Recon]: Automated vulnerability scanner detected ($(alert.signature)) from $(src_ip)</description>
     <mitre>
       <id>T1595.002</id>
     </mitre>
     <group>recon,scanner,</group>
+  </rule>
+
+  <rule id="100204" level="9">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)Cross-Site Scripting|XSS</field>
+    <description>Suricata L7 IDS [OWASP A03]: Cross-Site Scripting (XSS) payload detected ($(alert.signature)) from $(src_ip)</description>
+    <mitre>
+      <id>T1059.007</id>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web,xss,owasp_a03,</group>
+  </rule>
+
+  <rule id="100205" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)OS Command Injection</field>
+    <description>Suricata L7 IDS [OWASP A03]: OS Command Injection attempt detected ($(alert.signature)) from $(src_ip)</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web,cmdi,owasp_a03,</group>
+  </rule>
+
+  <rule id="100206" level="9">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)SSRF|Cloud Metadata</field>
+    <description>Suricata L7 IDS [OWASP A10]: Server-Side Request Forgery (SSRF) probe detected ($(alert.signature)) from $(src_ip)</description>
+    <mitre>
+      <id>T1552.005</id>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web,ssrf,owasp_a10,</group>
+  </rule>
+
+  <rule id="100207" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)TCP Port Scan</field>
+    <description>Suricata L7 IDS [Recon]: Rapid TCP Port Scan detected ($(alert.signature)) from $(src_ip) to $(dest_ip)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,port_scan,</group>
+  </rule>
+
+</group>
+
+<group name="virustotal,active_response,">
+
+  <rule id="100250" level="10">
+    <if_sid>657</if_sid>
+    <match>Successfully removed threat</match>
+    <description>Wazuh Active Response [VirusTotal]: Malicious file automatically quarantined/deleted on endpoint!</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,auto_remediation,</group>
+  </rule>
+
+  <rule id="100251" level="7">
+    <if_sid>657</if_sid>
+    <match>Error removing threat</match>
+    <description>Wazuh Active Response [VirusTotal]: Failed to delete malicious file on endpoint.</description>
+    <group>malware,remediation_failed,</group>
   </rule>
 
 </group>

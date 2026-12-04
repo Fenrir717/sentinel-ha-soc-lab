@@ -83,11 +83,13 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 ### 5. Real-Time Mini-SOAR Alerting (`Wazuh → n8n → Telegram`)
 ![Mini-SOAR Telegram Alert](evidence/screenshots/08-mini-soar-telegram-alert.png)
 
-### 6. Endpoint Agent, Suricata 7 L7 IDS & Real-Time FIM (`ubuntu-target-61`)
+### 6. Endpoint Agent, VirusTotal Auto-Delete & OWASP Top 10 / Port Scan (`ubuntu-target-61`)
 - **Enrolled Linux Endpoint (`ID 001` — `Ubuntu 24.04.5 LTS`):**
 ![Wazuh Active Endpoint](evidence/screenshots/09-wazuh-endpoints-active.png)
-- **Suricata L7 IDS Detections (`100201` SQLi, `100202` LFI, `100203` Scanner, `86601` ET Open):**
-![Suricata L7 Alerts](evidence/screenshots/10-wazuh-suricata-l7-alerts.png)
+- **VirusTotal API + Wazuh Active Response Auto-Delete (`Rule 554` → `Rule 87105` Level 12 `62 engines` → `Rule 553` Auto-Deleted):**
+![Wazuh VirusTotal Auto-Delete](evidence/screenshots/13-wazuh-virustotal-autodelete.png)
+- **Suricata 7 L7 IDS — OWASP Top 10 (`SQLi`, `LFI`, `XSS`, `CMDi`, `SSRF`) & Rapid TCP Port Scan (`100201`–`100207`):**
+![Wazuh OWASP Top 10 and Port Scan](evidence/screenshots/14-wazuh-owasp-top10-portscan.png)
 - **Real-Time File Integrity Monitoring (`syscheck` Rules `554` / `550`):**
 ![Wazuh FIM Events](evidence/screenshots/11b-wazuh-fim-events.png)
 

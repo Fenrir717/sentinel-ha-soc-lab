@@ -1,6 +1,10 @@
-# Sentinel HA-SOC Lab — Suricata 7.0.3 Custom Layer-7 Rules
-# Deployed alongside Emerging Threats Open (53,598 enabled rules) on ubuntu-target-61 (10.10.10.61)
+# Sentinel HA-SOC Lab — Suricata 7.0.3 OWASP Top 10 & Nmap Recon Custom L7 Rules
+# Deployed alongside Emerging Threats Open (53,602 active rules) on ubuntu-target-61 (10.10.10.61)
 
-alert http any any -> $HOME_NET any (msg:"SOC-LAB L7 SQL Injection Attempt (UNION SELECT)"; flow:established,to_server; http.uri; content:"UNION"; nocase; content:"SELECT"; nocase; classtype:web-application-attack; sid:9000001; rev:1;)
-alert http any any -> $HOME_NET any (msg:"SOC-LAB L7 Path Traversal Attempt (/etc/passwd)"; flow:established,to_server; http.uri; content:"../"; content:"etc/passwd"; nocase; classtype:web-application-attack; sid:9000002; rev:1;)
-alert http any any -> $HOME_NET any (msg:"SOC-LAB L7 Suspicious Scanner User-Agent (sqlmap/nikto)"; flow:established,to_server; http.user_agent; pcre:"/(sqlmap|nikto|nmap|gobuster)/i"; classtype:attempted-recon; sid:9000003; rev:1;)
+alert http any any -> $HOME_NET any (msg:"SOC-LAB OWASP A03 SQL Injection Attempt (UNION SELECT)"; flow:established,to_server; http.uri; content:"UNION"; nocase; content:"SELECT"; nocase; classtype:web-application-attack; sid:9000001; rev:2;)
+alert http any any -> $HOME_NET any (msg:"SOC-LAB OWASP A01 Path Traversal Attempt (/etc/passwd)"; flow:established,to_server; http.uri; content:"../"; content:"etc/passwd"; nocase; classtype:web-application-attack; sid:9000002; rev:2;)
+alert http any any -> $HOME_NET any (msg:"SOC-LAB Recon Suspicious Scanner User-Agent (sqlmap/nikto)"; flow:established,to_server; http.user_agent; pcre:"/(sqlmap|nikto|nmap|gobuster)/i"; classtype:attempted-recon; sid:9000003; rev:2;)
+alert http any any -> $HOME_NET any (msg:"SOC-LAB OWASP A03 Cross-Site Scripting (XSS) Attempt"; flow:established,to_server; http.uri; pcre:"/(<script|%3cscript|onerror=|javascript:)/i"; classtype:web-application-attack; sid:9000004; rev:1;)
+alert http any any -> $HOME_NET any (msg:"SOC-LAB OWASP A03 OS Command Injection Attempt"; flow:established,to_server; http.uri; pcre:"/(\x3b|\||%3b|%7c|\$\()\s*(cat|id|whoami|uname|nc|bash)/i"; classtype:web-application-attack; sid:9000005; rev:1;)
+alert http any any -> $HOME_NET any (msg:"SOC-LAB OWASP A10 SSRF Cloud Metadata Probe"; flow:established,to_server; http.uri; pcre:"/(169\.254\.169\.254|metadata\.google\.internal)/i"; classtype:web-application-attack; sid:9000006; rev:1;)
+alert tcp any any -> $HOME_NET any (msg:"SOC-LAB Recon Rapid TCP Port Scan Detected"; flags:S; threshold:type threshold, track by_src, count 12, seconds 5; classtype:attempted-recon; sid:9000007; rev:1;)

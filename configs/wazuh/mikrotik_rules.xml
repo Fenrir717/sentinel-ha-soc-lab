@@ -7,16 +7,37 @@
     <description>MikroTik RouterOS event grouped.</description>
   </rule>
 
-  <!-- 1. Zero-Leak RFC1918 Private Network Egress Block -->
-  <rule id="100101" level="7">
+  <!-- 1. Zero-Leak RFC1918 Private Network Egress Block (Tuned to Level 5 to prevent single-packet alert fatigue) -->
+  <rule id="100101" level="5">
     <if_sid>100100</if_sid>
     <match>LAB-BLOCK-CORP</match>
-    <description>MikroTik Zero-Leak: Blocked lab traffic toward upstream private/RFC1918 network ($(srcip) -> $(dstip)).</description>
+    <description>MikroTik Zero-Leak: Blocked lab traffic toward upstream private/RFC1918 network ($(srcip) -> $(dstip):$(dstport)).</description>
     <mitre>
       <id>T1046</id>
       <id>T1018</id>
     </mitre>
     <group>firewall_drop,zero_leak,recon,</group>
+  </rule>
+
+  <!-- 1b. False-Positive Suppression: Benign OS/DNS fallback queries (UDP/53) to upstream RFC1918 resolvers -->
+  <rule id="100113" level="3">
+    <if_sid>100101</if_sid>
+    <protocol>UDP</protocol>
+    <dstport>53</dstport>
+    <description>MikroTik Zero-Leak (Suppressed Noise): Blocked routine DNS fallback query ($(srcip) -> $(dstip):53 UDP).</description>
+    <group>firewall_drop,zero_leak,false_positive_tuned,</group>
+  </rule>
+
+  <!-- 1c. High-Confidence Correlation: Sustained non-DNS RFC1918 lateral discovery (8+ blocks in 60s -> SOAR Alert) -->
+  <rule id="100114" level="9" frequency="8" timeframe="60">
+    <if_matched_sid>100101</if_matched_sid>
+    <same_source_ip />
+    <description>MikroTik Zero-Leak Escalation: Sustained RFC1918 lateral probing detected (8+ non-DNS blocks in 60s from $(srcip)).</description>
+    <mitre>
+      <id>T1046</id>
+      <id>T1018</id>
+    </mitre>
+    <group>firewall_drop,zero_leak,recon,attack,</group>
   </rule>
 
   <!-- 2. Zero-Leak Default-Deny Non-Allowlisted Egress Drop -->
