@@ -1,0 +1,9 @@
+# Sentinel HA-SOC Lab — Linux Kernel auditd Rules (/etc/audit/rules.d/soc-audit.rules)
+# MITRE ATT&CK Coverage: T1059 (Command Execution), T1098 (Account Manipulation), T1548 (Privilege Escalation)
+
+-a always,exit -F arch=b64 -S execve -k audit-wazuh-c
+-a always,exit -F arch=b32 -S execve -k audit-wazuh-c
+-w /etc/passwd -p wa -k identity-change
+-w /etc/shadow -p wa -k identity-change
+-w /etc/sudoers -p wa -k privilege-escalation
+-w /opt/soc-test -p wa -k soc-fim-test

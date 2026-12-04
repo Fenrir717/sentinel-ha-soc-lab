@@ -1,0 +1,35 @@
+<!-- Sentinel HA-SOC Lab: Suricata L7 IDS High-Severity MITRE ATT&CK Rules -->
+<group name="suricata,soc_l7,">
+
+  <rule id="100201" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)SQL Injection|UNION SELECT</field>
+    <description>Suricata L7 IDS: SQL Injection attempt detected ($(alert.signature)) from $(src_ip) to $(dest_ip):$(dest_port)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,web,sqli,pci_dss_6.5.1,</group>
+  </rule>
+
+  <rule id="100202" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)Path Traversal|/etc/passwd|Directory Traversal</field>
+    <description>Suricata L7 IDS: Path Traversal / LFI attempt detected ($(alert.signature)) from $(src_ip) to $(dest_ip):$(dest_port)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1083</id>
+    </mitre>
+    <group>attack,web,lfi,pci_dss_6.5.1,</group>
+  </rule>
+
+  <rule id="100203" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)Suspicious Scanner|sqlmap|nikto|nmap|gobuster|ET SCAN</field>
+    <description>Suricata L7 IDS: Automated vulnerability scanner / recon detected ($(alert.signature)) from $(src_ip)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>recon,scanner,</group>
+  </rule>
+
+</group>

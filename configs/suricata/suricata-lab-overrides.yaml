@@ -1,0 +1,19 @@
+# Suricata 7.0.3 Lab Overrides (/etc/suricata/suricata.yaml)
+# Only lab-relevant changes shown; base YAML preserved on endpoint.
+
+vars:
+  address-groups:
+    HOME_NET: "[10.10.10.0/24]"
+    EXTERNAL_NET: "!$HOME_NET"
+
+af-packet:
+  - interface: enp0s3
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    use-mmap: yes
+
+# Ruleset built via:
+#   sudo suricata-update --local /etc/suricata/rules/local-soc.rules
+# Loaded: 69,574 rules (53,598 enabled) -> /var/lib/suricata/rules/suricata.rules
+# Telemetry output: /var/log/suricata/eve.json (ingested in real-time by Wazuh Agent)

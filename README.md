@@ -20,7 +20,8 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | **L3 High Availability** | 2× **MikroTik CCR1009** VRRP v3 (`VIP 10.10.10.1/32`, Priority `200` vs `100`) + **Netwatch WAN Tracking** | **~2s failover convergence** (`44/45` pings succeeded, only `1` RTO during hard WAN cut) + auto-preempt recovery |
 | **Zero-Leak Containment** | 15 identical firewall filter rules on **both** routers + L2 stealth (`LAN-ONLY`) + **Air-Gap Mode** kill-switch | `100%` drop on RFC1918 egress (`LAB-BLOCK-CORP`) & non-allowlisted ports (`LAB-EGRESS-DROP`) |
 | **SIEM & Detection Eng.** | **Wazuh v4.14.11** (Docker Single-Node + TLS) + custom **PCRE2 XML Decoders** & **MITRE ATT&CK Rules** | Real-time `UDP/514` ingestion (`~2.2 GB` RAM) mapping **`T1046`, `T1018`, `T1571`, `T1110`** |
-| **Mini-SOAR Automation** | `wazuh-integratord` (`custom-n8n.py`, `Level >= 7`) → **n8n** Webhook → **Telegram Bot** | **`< 3s`** end-to-end alert delivery for correlated **Level 10 Brute-Force (`Rule 100111`)** |
+| **Endpoint & Suricata L7** | **`ubuntu-target-61`** (`Ubuntu 24.04.5 LTS`, Bridged `VLAN 10`) + **Wazuh Agent** + **`auditd`** + **Suricata 7.0.3** (`53,598` ET Open + custom rules) | Real-time L7 detection (`SQLi`, `LFI`, `sqlmap` → `T1190`, `T1083`, `T1595.002`) + real-time **FIM (`T1565.001`)** + `execve` audit |
+| **Mini-SOAR Automation** | `wazuh-integratord` (`custom-n8n.py`, `Level >= 7`) → **n8n** Webhook → **Telegram Bot** | **`< 3s`** end-to-end alert delivery for correlated **Level 10 Brute-Force (`Rule 100111`)** & L7 detections |
 
 ---
 
@@ -82,6 +83,14 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 ### 5. Real-Time Mini-SOAR Alerting (`Wazuh → n8n → Telegram`)
 ![Mini-SOAR Telegram Alert](evidence/screenshots/08-mini-soar-telegram-alert.png)
 
+### 6. Endpoint Agent, Suricata 7 L7 IDS & Real-Time FIM (`ubuntu-target-61`)
+- **Enrolled Linux Endpoint (`ID 001` — `Ubuntu 24.04.5 LTS`):**
+![Wazuh Active Endpoint](evidence/screenshots/09-wazuh-endpoints-active.png)
+- **Suricata L7 IDS Detections (`100201` SQLi, `100202` LFI, `100203` Scanner, `86601` ET Open):**
+![Suricata L7 Alerts](evidence/screenshots/10-wazuh-suricata-l7-alerts.png)
+- **Real-Time File Integrity Monitoring (`syscheck` Rules `554` / `550`):**
+![Wazuh FIM Events](evidence/screenshots/11b-wazuh-fim-events.png)
+
 ---
 
 ## Repository Structure & Detailed Runbooks
@@ -91,10 +100,13 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | [`docs/01-l2-vlan-segmentation.md`](docs/01-l2-vlan-segmentation.md) | Linksys LGS328C 802.1Q partitioning, PVID, Ingress Filtering, & Port 2→7 fault recovery |
 | [`docs/02-l3-vrrp-ha-and-zeroleak.md`](docs/02-l3-vrrp-ha-and-zeroleak.md) | Dual CCR1009 VRRP `/32` design, Netwatch anti-blackhole failover, & L2–L7 Zero-Leak model |
 | [`docs/03-wazuh-siem-and-mini-soar.md`](docs/03-wazuh-siem-and-mini-soar.md) | Wazuh v4.14.11 deployment, PCRE2 decoder debugging (`wazuh-logtest`), & n8n Mini-SOAR pipeline |
+| [`docs/04-endpoint-agent-suricata-l7.md`](docs/04-endpoint-agent-suricata-l7.md) | Ubuntu 24.04.5 LTS agent enrollment, kernel `auditd`, real-time FIM, & Suricata 7.0.3 L7 IDS |
 | [`configs/mikrotik/`](configs/mikrotik/) | Sanitized RouterOS v7 configs (`CCR1`, `CCR2`, and `Air-Gap Mode` kill-switch) |
-| [`configs/wazuh/`](configs/wazuh/) | Custom MikroTik PCRE2 decoders, MITRE ATT&CK XML rules, `ossec.conf` snippet, & `custom-n8n.py` |
+| [`configs/suricata/`](configs/suricata/) | Suricata 7.0.3 `af-packet` VLAN 10 overrides & custom L7 SQLi/LFI/Recon rules |
+| [`configs/auditd/`](configs/auditd/) | Linux kernel `execve` & privilege-escalation audit rules (`soc-audit.rules`) |
+| [`configs/wazuh/`](configs/wazuh/) | Custom MikroTik & Suricata MITRE ATT&CK XML rules, decoders, agent snippet, & `custom-n8n.py` |
 | [`configs/soar/`](configs/soar/) | Ready-to-import `n8n` Mini-SOAR Telegram workflow JSON (zero hardcoded secrets) |
-| [`evidence/`](evidence/) | 13 OPSEC-sanitized verification screenshots + live 45s failover ping log |
+| [`evidence/`](evidence/) | 17 OPSEC-sanitized verification screenshots + live 45s failover ping log |
 
 ---
 
@@ -103,8 +115,8 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 - [x] **Phase 2:** Dual MikroTik CCR1009 VRRP HA + Netwatch WAN Tracking + 15-Rule Zero-Leak Firewall
 - [x] **Phase 3:** Wazuh v4.14.11 SIEM + Custom PCRE2 MikroTik Decoders & MITRE ATT&CK Correlation Rules
 - [x] **Phase 3B:** n8n Mini-SOAR Real-Time Telegram Alerting (`Level >= 7`)
-- [ ] **Phase 4:** Deploy Wazuh Endpoint Agents (Ubuntu Linux + Windows Sysmon) & **Suricata L7 IDS** (`eve.json` + Linksys SPAN Port Mirroring) for Air-Gap Adversary Simulation
-- [ ] **Phase 5:** Automated Active Containment (n8n → MikroTik REST/SSH Auto-Blacklist with Telegram Human-in-the-Loop Approval)
+- [x] **Phase 4:** Deploy Ubuntu `24.04.5 LTS` Endpoint Agent (`10.10.10.61`), Kernel `auditd`, Real-Time FIM & **Suricata 7.0.3 L7 IDS** (`53,598` ET Open + Custom Rules)
+- [ ] **Phase 5:** Linksys SPAN Port Mirroring + Windows Sysmon Endpoint & Automated Active Containment (n8n → MikroTik REST/SSH Auto-Blacklist with Telegram Human-in-the-Loop Approval)
 - [ ] **Phase 6:** Export Sanitized Lab Detections to Multi-SIEM Sigma Rules (`pySigma` → Palo Alto XQL / CrowdStrike CQL / Splunk SPL)
 
 ---
