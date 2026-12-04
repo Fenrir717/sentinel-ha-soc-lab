@@ -92,6 +92,8 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 ![Wazuh OWASP Top 10 and Port Scan](evidence/screenshots/14-wazuh-owasp-top10-portscan.png)
 - **Real-Time File Integrity Monitoring (`syscheck` Rules `554` / `550`):**
 ![Wazuh FIM Events](evidence/screenshots/11b-wazuh-fim-events.png)
+- **Live Telegram SOAR Delivery — OWASP Top 10 (`100205`–`100207`) & Critical Level 12 VirusTotal Auto-Delete (`Rule 87105`, `62/66 engines`):**
+![Telegram SOAR VirusTotal Level 12](evidence/screenshots/15b-telegram-soar-virustotal-level12.png)
 
 ---
 
@@ -108,7 +110,7 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | [`configs/auditd/`](configs/auditd/) | Linux kernel `execve` & privilege-escalation audit rules (`soc-audit.rules`) |
 | [`configs/wazuh/`](configs/wazuh/) | Custom MikroTik & Suricata MITRE ATT&CK XML rules, decoders, agent snippet, & `custom-n8n.py` |
 | [`configs/soar/`](configs/soar/) | Ready-to-import `n8n` Mini-SOAR Telegram workflow JSON (zero hardcoded secrets) |
-| [`evidence/`](evidence/) | 17 OPSEC-sanitized verification screenshots + live 45s failover ping log |
+| [`evidence/`](evidence/) | 19 OPSEC-sanitized verification screenshots + live 45s failover ping log |
 
 ---
 

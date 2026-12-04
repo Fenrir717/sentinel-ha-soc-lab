@@ -46,3 +46,7 @@
   ![Wazuh FIM Events](../evidence/screenshots/11b-wazuh-fim-events.png)
 - **MITRE ATT&CK Coverage (`ubuntu-target-61` L7 + Endpoint Tactics):**
   ![Wazuh Endpoint MITRE ATT&CK](../evidence/screenshots/12-wazuh-mitre-endpoint-l7.png)
+- **Live Telegram SOAR Alerts — OWASP Top 10 (`100205` CMDi Lvl 10, `100206` SSRF Lvl 9) & Port Scan (`100207` Lvl 8):**
+  ![Telegram SOAR OWASP Alerts](../evidence/screenshots/15a-telegram-soar-owasp-alerts.png)
+- **Live Telegram SOAR Critical Alert — VirusTotal `Rule 87105` (Level 12, `62/66 engines`) + Auto-Remediation (`remove-threat.sh`):**
+  ![Telegram SOAR VirusTotal Level 12](../evidence/screenshots/15b-telegram-soar-virustotal-level12.png)
