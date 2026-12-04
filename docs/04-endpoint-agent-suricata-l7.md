@@ -10,6 +10,68 @@
   - Running `af-packet` on `enp0s3` with **Emerging Threats Open (`53,598` active rules)** + custom L7 web/scanner rules ([`local-soc.rules`](../configs/suricata/local-soc.rules)).
   - Structured JSON output (`/var/log/suricata/eve.json`) ingested by `wazuh-agent` and elevated into high-severity **MITRE ATT&CK** detections (`100201`–`100203`) via [`suricata_soc_rules.xml`](../configs/wazuh/suricata_soc_rules.xml) + forwarded to **n8n Mini-SOAR** (`<group>mikrotik,suricata</group>`).
 
+## Step-by-Step Deployment Guide (VirtualBox VM + Wazuh Agent + Suricata 7 + VirusTotal AR)
+
+### 1. Provision VM & Open Host Firewall (Windows Host)
+```powershell
+# Allow Wazuh Agent enrollment/telemetry strictly from VLAN 10 lab subnet (Run as Admin)
+New-NetFirewallRule -DisplayName "Wazuh Agent Lab (TCP 1514-1515)" -Direction Inbound -Protocol TCP -LocalPort 1514,1515 -RemoteAddress 10.10.10.0/24 -Action Allow -Profile Any
+
+# Create VirtualBox VM bridged directly to VLAN 10 NIC with promiscuous mode enabled
+VBoxManage createvm --name "ubuntu-target-61" --ostype Ubuntu_64 --register
+VBoxManage modifyvm "ubuntu-target-61" --memory 2048 --cpus 2 --nic1 bridged --bridgeadapter1 "Lenovo USB Ethernet" --nictype1 virtio --nicpromisc1 allow-vms
+```
+- Install **Ubuntu Server 24.04.5 LTS** with static IP **`10.10.10.61/24`**, Gateway **`10.10.10.1`**, DNS **`1.1.1.1,8.8.8.8`**, and **OpenSSH Server** enabled.
+
+### 2. Install Wazuh Agent, `auditd`, & Suricata 7.0.3 (Inside `ubuntu-target-61`)
+```bash
+sudo apt-get update && sudo apt-get install -y curl gnupg jq auditd audispd-plugins suricata
+
+# Install & enroll Wazuh Agent v4.14.11
+curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | sudo gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import
+sudo chmod 644 /usr/share/keyrings/wazuh.gpg
+echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" | sudo tee /etc/apt/sources.list.d/wazuh.list
+sudo apt-get update
+sudo WAZUH_MANAGER="10.10.10.50" WAZUH_AGENT_NAME="ubuntu-target-61" apt-get install -y wazuh-agent=4.14.11-1
+sudo systemctl enable --now auditd wazuh-agent
+```
+
+### 3. Configure `auditd`, Suricata L7, FIM & Active Response (`ubuntu-target-61`)
+```bash
+# 1. Load kernel auditd rules
+sudo cp soc-audit.rules /etc/audit/rules.d/soc-audit.rules && sudo augenrules --load
+
+# 2. Point Suricata HOME_NET to 10.10.10.0/24 & af-packet to enp0s3, then build ET Open + custom rules
+sudo cp local-soc.rules /etc/suricata/rules/local-soc.rules
+sudo suricata-update --local /etc/suricata/rules/local-soc.rules
+sudo suricata -T -c /etc/suricata/suricata.yaml -S /etc/suricata/rules/local-soc.rules
+sudo systemctl enable --now suricata
+
+# 3. Install scope-guarded Active Response script for VirusTotal auto-delete
+sudo cp remove-threat.sh /var/ossec/active-response/bin/remove-threat.sh
+sudo chmod 750 /var/ossec/active-response/bin/remove-threat.sh
+sudo chown root:wazuh /var/ossec/active-response/bin/remove-threat.sh
+```
+- Merge [`configs/wazuh/agent-ossec-snippet.conf`](../configs/wazuh/agent-ossec-snippet.conf) into `/var/ossec/etc/ossec.conf` on `ubuntu-target-61` and run `sudo systemctl restart wazuh-agent`.
+
+### 4. Enable VirusTotal API, Custom Suricata MITRE Rules & Alert Tuning (Wazuh Manager)
+- Deploy [`configs/wazuh/suricata_soc_rules.xml`](../configs/wazuh/suricata_soc_rules.xml) and [`configs/wazuh/virustotal-active-response-snippet.conf`](../configs/wazuh/virustotal-active-response-snippet.conf) (inserting your local VirusTotal API key) on `wazuh.manager`, validate with `wazuh-analysisd -t`, and restart via `wazuh-control restart`.
+
+### 5. Safe Intra-VLAN Verification Commands (`10.10.10.50 → 10.10.10.61`)
+```bash
+# A. Trigger VirusTotal + Active Response auto-delete with harmless EICAR test string (on VM)
+printf '%s\n' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' | sudo tee /opt/soc-test/eicar-vt-soar-test.com >/dev/null
+
+# B. Start ephemeral HTTP listener strictly bound to VLAN 10 (on VM), then test OWASP Top 10 from 10.10.10.50
+python3 -m http.server 8080 --bind 10.10.10.61
+curl -s "http://10.10.10.61:8080/login?id=1%20UNION%20SELECT%20username,password%20FROM%20users"
+curl -s --path-as-is "http://10.10.10.61:8080/download?file=../../../../etc/passwd"
+curl -s -A "sqlmap/1.8.2" "http://10.10.10.61:8080/admin"
+curl -s "http://10.10.10.61:8080/search?q=%3Cscript%3Ealert(1)%3C/script%3E"
+curl -s "http://10.10.10.61:8080/ping?host=127.0.0.1%3Bcat%20/etc/passwd"
+curl -s "http://10.10.10.61:8080/fetch?url=http://169.254.169.254/latest/meta-data/"
+```
+
 ## Verified Detection Matrix (Intra-VLAN `10.10.10.50 → 10.10.10.61`)
 
 | Layer | Rule ID | Level | Trigger Event | MITRE ATT&CK | Tactic |

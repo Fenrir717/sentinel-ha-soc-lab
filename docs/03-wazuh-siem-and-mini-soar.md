@@ -6,6 +6,41 @@
 - **Detection Engineering:** Custom **PCRE2 XML Decoders** ([mikrotik_decoders.xml](../configs/wazuh/mikrotik_decoders.xml)) + **MITRE ATT&CK Correlation Rules** ([mikrotik_rules.xml](../configs/wazuh/mikrotik_rules.xml)).
 - **Mini-SOAR Automation:** Standalone **`soar-n8n`** container integrated directly with `wazuh-integratord` via a zero-dependency Python webhook integrator ([custom-n8n.py](../configs/wazuh/custom-n8n.py)), forwarding `Level >= 7` MikroTik alerts to Telegram ([wazuh-mini-soar-telegram.json](../configs/soar/wazuh-mini-soar-telegram.json)).
 
+## Step-by-Step Deployment Guide (Docker Desktop WSL2 + Wazuh v4.14.11 + n8n)
+1. **Tune WSL2 Memory & Kernel Map Count (Windows Host):**
+   - Set `memory=6GB` and `swap=2GB` in `%USERPROFILE%\.wslconfig`.
+   - Raise `vm.max_map_count` for OpenSearch inside Docker Desktop WSL2:
+     ```powershell
+     wsl -d docker-desktop -u root sysctl -w vm.max_map_count=262144
+     ```
+2. **Deploy Wazuh v4.14.11 Single-Node Stack:**
+   ```powershell
+   git clone https://github.com/wazuh/wazuh-docker.git -b v4.14.11
+   cd wazuh-docker\single-node
+   docker compose -f generate-indexer-certs.yml run --rm generator
+   ```
+   - Edit `docker-compose.yml`:
+     - Map API port safely to `127.0.0.1:55443:55000` (avoids Windows Hyper-V excluded port `55000`).
+     - Expose `514:514/udp` on `wazuh.manager` for MikroTik syslog.
+     - Mount `./config/wazuh_cluster/mikrotik_decoders.xml` and `mikrotik_rules.xml`.
+     - Add `soar-n8n` service (`docker.n8n.io/n8nio/n8n:latest`) mapped to `127.0.0.1:5679:5678`.
+   - Start the stack and verify OpenSearch cluster health:
+     ```powershell
+     docker compose up -d
+     curl.exe -sk -u admin:<WAZUH_INDEXER_PASSWORD> "https://localhost:9200/_cluster/health?pretty"
+     ```
+3. **Enable Remote Syslog & Validate Custom PCRE2 Rules:**
+   - Merge [`configs/wazuh/ossec-syslog-integration.conf`](../configs/wazuh/ossec-syslog-integration.conf) into `/var/ossec/etc/ossec.conf` inside `wazuh.manager`.
+   - Copy [`configs/wazuh/custom-n8n.py`](../configs/wazuh/custom-n8n.py) to `/var/ossec/integrations/custom-n8n` (`chmod 750`, `chown root:wazuh`).
+   - Validate syntax & test decoders before restarting:
+     ```bash
+     docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-analysisd -t
+     docker exec -i single-node-wazuh.manager-1 /var/ossec/bin/wazuh-logtest
+     docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-control restart
+     ```
+4. **Configure n8n Mini-SOAR (`http://127.0.0.1:5679`):**
+   - Open `http://127.0.0.1:5679`, import [`configs/soar/wazuh-mini-soar-telegram.json`](../configs/soar/wazuh-mini-soar-telegram.json), attach your Telegram Bot credential & Chat ID, and activate the workflow.
+
 ## Custom Detection Matrix (MikroTik RouterOS v7)
 
 | Rule ID | Level | Trigger Condition | MITRE ATT&CK | Tactic |
