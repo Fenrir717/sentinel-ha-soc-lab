@@ -1,0 +1,25 @@
+title: MikroTik RouterOS SSH and WinBox Authentication Failure
+id: 3b8e9a41-7c2d-4f10-9a5e-1c4b8e2f6d01
+status: stable
+description: Detects failed administrative login attempts against MikroTik RouterOS via SSH or WinBox, supporting brute-force correlation (5+ attempts in 60s).
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+author: Muhammad Nur Haqiqi (Fenrir717)
+date: 2026-12-07
+tags:
+    - attack.credential-access
+    - attack.t1110
+    - attack.t1110.001
+logsource:
+    product: mikrotik
+    service: routeros
+detection:
+    selection:
+        message|contains: 'login failure for user'
+        protocol:
+            - 'ssh'
+            - 'winbox'
+    condition: selection
+falsepositives:
+    - Legitimate administrator mistyping credentials during maintenance
+level: high

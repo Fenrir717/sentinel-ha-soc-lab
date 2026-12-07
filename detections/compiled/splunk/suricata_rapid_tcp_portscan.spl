@@ -1,0 +1,1 @@
+event_type="alert" (alert.signature IN ("*TCP Port Scan*", "*Suspicious Scanner*", "*ET SCAN*"))

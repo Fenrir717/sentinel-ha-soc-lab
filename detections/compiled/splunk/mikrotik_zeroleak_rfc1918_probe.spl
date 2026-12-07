@@ -1,0 +1,1 @@
+message="*LAB-BLOCK-CORP*" NOT (protocol="UDP" dstport=53)

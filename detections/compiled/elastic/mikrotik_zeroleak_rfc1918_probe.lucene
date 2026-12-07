@@ -1,0 +1,1 @@
+message:*LAB\-BLOCK\-CORP* AND (NOT (protocol:UDP AND dstport:53))

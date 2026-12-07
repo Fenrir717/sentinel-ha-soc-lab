@@ -1,0 +1,26 @@
+title: MikroTik Zero-Leak RFC1918 Lateral Probing Attempt
+id: 7f3c9b12-4a8e-4d1c-9e2b-8a6f1d3e5c02
+status: stable
+description: Detects blocked outbound traffic from an isolated lab VLAN toward upstream RFC1918 private networks while suppressing routine UDP/53 DNS fallback noise.
+references:
+    - https://attack.mitre.org/techniques/T1046/
+    - https://attack.mitre.org/techniques/T1018/
+author: Muhammad Nur Haqiqi (Fenrir717)
+date: 2026-12-07
+tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.t1018
+logsource:
+    product: mikrotik
+    service: firewall
+detection:
+    selection:
+        message|contains: 'LAB-BLOCK-CORP'
+    filter_dns_fallback:
+        protocol: 'UDP'
+        dstport: 53
+    condition: selection and not filter_dns_fallback
+falsepositives:
+    - Misconfigured workstation DNS resolvers or stale VPN split-tunnel routes
+level: medium

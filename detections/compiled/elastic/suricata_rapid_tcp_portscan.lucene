@@ -1,0 +1,1 @@
+event_type:alert AND (alert.signature:(*TCP\ Port\ Scan* OR *Suspicious\ Scanner* OR *ET\ SCAN*))

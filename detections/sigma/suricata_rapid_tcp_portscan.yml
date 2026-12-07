@@ -1,0 +1,29 @@
+title: Suricata Rapid TCP Port Scan and Vulnerability Scanner Recon
+id: c15e8f30-2b9a-47d6-8c43-9e2a6f0b4d04
+status: stable
+description: Detects rapid TCP SYN port scanning or known automated web scanner User-Agents (sqlmap, nikto, nmap, gobuster) observed by Suricata L7 IDS.
+references:
+    - https://attack.mitre.org/techniques/T1046/
+    - https://attack.mitre.org/techniques/T1595/002/
+author: Muhammad Nur Haqiqi (Fenrir717)
+date: 2026-12-07
+tags:
+    - attack.reconnaissance
+    - attack.discovery
+    - attack.t1046
+    - attack.t1595.002
+logsource:
+    category: firewall
+    product: suricata
+detection:
+    selection_alert:
+        event_type: 'alert'
+    selection_recon:
+        alert.signature|contains:
+            - 'TCP Port Scan'
+            - 'Suspicious Scanner'
+            - 'ET SCAN'
+    condition: selection_alert and selection_recon
+falsepositives:
+    - Authorized network inventory scanners or internal monitoring probes
+level: high
