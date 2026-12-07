@@ -72,3 +72,7 @@ Triggered a `Rule 100111` (Level 10 — MITRE `T1110` Brute Force) alert for sim
 
 // Anti-Lockout Guardrail Verification (10.10.10.50) -> [] (100% protected)
 ```
+
+## Verification Evidence
+- **Live Telegram SOAR — Guardrail Protection (`10.10.10.50` ignored) + Dual-CCR1009 Layer-3 Auto-Block (`10.10.10.99` `BLOCKED (201)` on CCR1 & CCR2):**
+  ![Telegram SOAR Active Containment](../evidence/screenshots/16-telegram-soar-active-containment.png)

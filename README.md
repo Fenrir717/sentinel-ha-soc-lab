@@ -96,6 +96,10 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 - **Live Telegram SOAR Delivery — OWASP Top 10 (`100205`–`100207`) & Critical Level 12 VirusTotal Auto-Delete (`Rule 87105`, `62/66 engines`):**
 ![Telegram SOAR VirusTotal Level 12](evidence/screenshots/15b-telegram-soar-virustotal-level12.png)
 
+### 7. Automated Dual-CCR1009 Layer-3 Active Containment (`n8n → MikroTik REST API`)
+- **Anti-Lockout Guardrail (`10.10.10.50` protected) + Synchronized `SOC-BLACKLIST` Enforcement (`BLOCKED (201)` on both `CCR1` & `CCR2`):**
+![Telegram SOAR Active Containment](evidence/screenshots/16-telegram-soar-active-containment.png)
+
 ---
 
 ## Repository Structure & Detailed Runbooks
@@ -114,7 +118,7 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | [`configs/auditd/`](configs/auditd/) | Linux kernel `execve` & privilege-escalation audit rules (`soc-audit.rules`) |
 | [`configs/wazuh/`](configs/wazuh/) | Custom MikroTik & Suricata MITRE ATT&CK XML rules, decoders, agent snippet, & `custom-n8n.py` |
 | [`configs/soar/`](configs/soar/) | Ready-to-import `n8n` Mini-SOAR Telegram workflow JSON (zero hardcoded secrets) |
-| [`evidence/`](evidence/) | 19 OPSEC-sanitized verification screenshots + live 45s failover ping log |
+| [`evidence/`](evidence/) | 20 OPSEC-sanitized verification screenshots + live 45s failover ping log |
 
 ---
 
