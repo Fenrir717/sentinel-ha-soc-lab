@@ -21,7 +21,7 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | **Zero-Leak Containment** | 15 identical firewall filter rules on **both** routers + L2 stealth (`LAN-ONLY`) + **Air-Gap Mode** kill-switch | `100%` drop on RFC1918 egress (`LAB-BLOCK-CORP`) & non-allowlisted ports (`LAB-EGRESS-DROP`) |
 | **SIEM & Detection Eng.** | **Wazuh v4.14.11** (Docker Single-Node + TLS) + custom **PCRE2 XML Decoders** & **MITRE ATT&CK Rules** | Real-time `UDP/514` ingestion (`~2.2 GB` RAM) mapping **`T1046`, `T1018`, `T1571`, `T1110`** |
 | **Endpoint & Suricata L7** | **`ubuntu-target-61`** (`Ubuntu 24.04.5 LTS`, Bridged `VLAN 10`) + **Wazuh Agent** + **`auditd`** + **Suricata 7.0.3** (`53,598` ET Open + custom rules) | Real-time L7 detection (`SQLi`, `LFI`, `sqlmap` → `T1190`, `T1083`, `T1595.002`) + real-time **FIM (`T1565.001`)** + `execve` audit |
-| **Mini-SOAR Automation** | `wazuh-integratord` (`custom-n8n.py`, `Level >= 8`) → **n8n** Webhook → **Telegram Bot** | **`< 3s`** end-to-end alert delivery for **Level 12 VirusTotal Auto-Delete**, OWASP Top 10, & Brute-Force |
+| **Mini-SOAR & Containment** | `wazuh-integratord` (`custom-n8n.py`, `Level >= 8`) → **n8n** → **Telegram** + **Dual MikroTik REST API** (`SOC-BLACKLIST`) | **`< 3s`** alert delivery + synchronized Layer-3 auto-blocking on **both CCR1 & CCR2** (`10m` timeout + anti-lockout guardrail) |
 | **Detection-as-Code** | 5 **Sigma HQ YAML** rules validated with `sigma check` (`0` issues) + `pySigma` compilation | Portable queries auto-compiled to **Splunk SPL** & **Elastic/Kibana Lucene** |
 
 ---
@@ -106,6 +106,7 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | [`docs/02-l3-vrrp-ha-and-zeroleak.md`](docs/02-l3-vrrp-ha-and-zeroleak.md) | Dual CCR1009 VRRP `/32` design, Netwatch anti-blackhole failover, & L2–L7 Zero-Leak model |
 | [`docs/03-wazuh-siem-and-mini-soar.md`](docs/03-wazuh-siem-and-mini-soar.md) | Wazuh v4.14.11 deployment, PCRE2 decoder debugging (`wazuh-logtest`), & n8n Mini-SOAR pipeline |
 | [`docs/04-endpoint-agent-suricata-l7.md`](docs/04-endpoint-agent-suricata-l7.md) | Ubuntu 24.04.5 LTS agent enrollment, kernel `auditd`, real-time FIM, & Suricata 7.0.3 L7 IDS |
+| [`docs/05-active-containment-soar.md`](docs/05-active-containment-soar.md) | Automated Layer-3 Active Containment (`n8n` → Dual CCR1009 REST API `SOC-BLACKLIST` + anti-lockout) |
 | [`docs/06-detection-as-code-sigma.md`](docs/06-detection-as-code-sigma.md) | Sigma HQ YAML catalog (`sigma check`: 0 issues) + `pySigma` compilation to Splunk SPL & Elastic Lucene |
 | [`detections/`](detections/) | Vendor-agnostic Sigma YAML rules (`sigma/`) + compiled Splunk SPL & Elastic Lucene outputs |
 | [`configs/mikrotik/`](configs/mikrotik/) | Sanitized RouterOS v7 configs (`CCR1`, `CCR2`, and `Air-Gap Mode` kill-switch) |
@@ -123,7 +124,7 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 - [x] **Phase 3:** Wazuh v4.14.11 SIEM + Custom PCRE2 MikroTik Decoders & MITRE ATT&CK Correlation Rules
 - [x] **Phase 3B:** n8n Mini-SOAR Real-Time Telegram Alerting (`Level >= 7`)
 - [x] **Phase 4:** Deploy Ubuntu `24.04.5 LTS` Endpoint Agent (`10.10.10.61`), Kernel `auditd`, Real-Time FIM & **Suricata 7.0.3 L7 IDS** (`53,598` ET Open + Custom Rules)
-- [ ] **Phase 5:** Linksys SPAN Port Mirroring & Automated Active Containment (n8n → MikroTik REST API Auto-Blacklist with Telegram Human-in-the-Loop Approval)
+- [x] **Phase 5:** Automated Active Containment (`n8n` → **Dual MikroTik CCR1009 REST API** `SOC-BLACKLIST`, `10m` auto-expire + anti-lockout guardrail)
 - [x] **Phase 6:** Export Sanitized Lab Detections to Multi-SIEM **Sigma HQ Rules** (`pySigma` / `sigma-cli` → **Splunk SPL** & **Elastic Lucene**, `0` validation issues)
 
 ---
