@@ -76,3 +76,14 @@ Triggered a `Rule 100111` (Level 10 — MITRE `T1110` Brute Force) alert for sim
 ## Verification Evidence
 - **Live Telegram SOAR — Guardrail Protection (`10.10.10.50` ignored) + Dual-CCR1009 Layer-3 Auto-Block (`10.10.10.99` `BLOCKED (201)` on CCR1 & CCR2):**
   ![Telegram SOAR Active Containment](../evidence/screenshots/16-telegram-soar-active-containment.png)
+
+## Enterprise Architecture Context: SOAR Dynamic Containment vs. Inline IPS
+In enterprise SOC operations, this pattern is known as **SOAR-Orchestrated Dynamic Firewall Containment** (analogous to **Cortex XSOAR pushing IPs to Palo Alto External Dynamic Lists / Dynamic Address Groups**), rather than a traditional inline IPS:
+
+| Aspect | Inline IPS (e.g., Suricata `NFQUEUE`) | SOAR Dynamic L3 Containment (Phase 5) |
+| :--- | :--- | :--- |
+| **Traffic Path** | Inline (blocks packet #1 at `0 ms`) | Out-of-band detection → API push to hardware routers (`~2s`) |
+| **Availability Risk** | Sensor crash or FP can drop production links | Zero data-plane SPOF; hardware CCR1009 routers remain fast & resilient |
+| **External Attackers (Public IP)** | Drops malicious L7 payload inline | Automatically pushes foreign attacker IP to edge firewall `SOC-BLACKLIST` / EDL (typically after AbuseIPDB/VT IP enrichment) |
+| **Compromised Internal Host (LAN IP)** | Drops offending sessions | Cuts L3 egress (C2) & inter-VLAN lateral movement; in full enterprise environments, paired with **EDR Host Isolation** or **802.1X/NAC Quarantine VLAN** to also contain intra-VLAN L2 spread |
+| **Enterprise Allowlist Hygiene** | Bypass rules for trusted flows | Must allowlist infrastructure, NAT gateways, corporate VPNs, and CDN/proxy edges (Cloudflare/Akamai) to prevent self-inflicted outages |
