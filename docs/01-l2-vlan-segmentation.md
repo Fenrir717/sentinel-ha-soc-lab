@@ -34,6 +34,18 @@ Safely partition a single physical **Linksys LGS328C (24-Port Gigabit + 4× 10G 
    - Click **Save** (`Running Configuration → Startup Configuration`) so VLAN partitioning survives power cycles.
    - Re-patch workstation Ethernet from Port 24 to **Port 6 (`VLAN 10`)** and configure static IP `10.10.10.50/24` (Gateway `10.10.10.1`).
 
+## Production Hardening Blueprint (Real-World Enterprise Deployment)
+While the lab partitions a single managed switch for dual-zone isolation, deploying Layer-2 segmentation in a **real production enterprise** requires the following hardening controls:
+
+| Area | Lab Configuration | Production Enterprise Hardening (Secure Standard) |
+| :--- | :--- | :--- |
+| **Management VLAN** | Default `VLAN 1` (`Port 24`, HTTP `192.168.1.251`) | Migrate switch management to a dedicated **Out-of-Band (OOB) Management VLAN** (e.g., `VLAN 99`); never use `VLAN 1` for management or data |
+| **Management Access** | HTTP Web GUI with local admin password | Disable HTTP/Telnet; enforce **HTTPS (TLS) + SSHv2** with **TACACS+/RADIUS** central authentication and Management ACLs restricted to jump hosts |
+| **Access Port Security** | Static VLAN + PVID + Ingress Filtering | Enforce **IEEE 802.1X / NAC** (or Port Security max-MAC + Sticky MAC), **DHCP Snooping**, and **Dynamic ARP Inspection (DAI)** to block rogue devices & ARP spoofing |
+| **Spanning Tree Protection** | Default STP | Enable **PortFast / Edge Port + BPDU Guard** on all access ports and **Root Guard** on distribution uplinks to prevent STP topology hijacking |
+| **Unused Ports** | Left active in `VLAN 1` (`Port 8–23`) | Administratively **`shutdown`** all unused ports and assign them to an unrouted **Blackhole/Parking VLAN** (e.g., `VLAN 999`) |
+| **Physical Redundancy** | Single Linksys LGS328C switch | Deploy dual switches in **Stacking / MC-LAG / vPC** with **LACP (`802.3ad`)** uplinks so a switch failure does not break firewall HA |
+
 ## Real-World Troubleshooting Log
 - **Password Lockout & Factory Reset Timing:** Default credentials failed due to prior configuration. A short 3-second reset press only triggered a soft reboot; holding the reset pinhole for 12–15 seconds until all port LEDs flashed simultaneously performed a clean factory reset.
 - **Alphanumeric-Only VLAN Validation:** LGS328C firmware (`v1.01.01.02`) rejects hyphens (`-`) in VLAN names, requiring `WANUPSTREAM` and `LANLAB`.

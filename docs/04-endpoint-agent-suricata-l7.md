@@ -88,6 +88,18 @@ curl -s "http://10.10.10.61:8080/fetch?url=http://169.254.169.254/latest/meta-da
 | **Wazuh FIM** | `554` / `550` | `5` / `7` | Real-time creation & tampering of `/opt/soc-test/app-config.env` | `T1565.001` | Impact (Stored Data Manipulation) |
 | **Kernel `auditd`** | `80792` | `3` | Real-time `execve` binary execution trace (`sudo`, `bash`, etc.) | — | Execution Telemetry |
 
+## Production Hardening Blueprint (Real-World Enterprise Deployment)
+Deploying endpoint telemetry (`wazuh-agent`, `auditd`, FIM), Suricata L7 IDS, and Threat-Intel Active Response in a **real production enterprise** requires forensic preservation, out-of-band sensor isolation, and privacy-safe threat intelligence:
+
+| Area | Lab Configuration | Production Enterprise Hardening (Secure Standard) |
+| :--- | :--- | :--- |
+| **Suricata IDS Placement** | Installed directly on `ubuntu-target-61` (`enp0s3`) | Deploy dedicated **out-of-band NIDS sensors** fed by a **Network TAP or Switch SPAN/Mirror Port** (management NIC separate from sniffing NIC) so a compromised host cannot kill or blind the IDS |
+| **Agent Enrollment & Tamper Protection** | Standard TCP `1514/1515` enrollment | Enforce **Agent Enrollment Passwords / Client TLS Certificates (`authd` mTLS)**, disable remote command execution unless signed, and protect `/var/ossec` with **FIM + immutable `auditd` (`-e 2`)** |
+| **Threat Intel & Privacy** | VirusTotal Public API (4 req/min) on `syscheck` | Use **hash-only (SHA-256) lookups** (never auto-upload proprietary company files to public VT); integrate enterprise **MISP / OpenCTI / VT Enterprise** with caching to avoid API rate limits |
+| **Active Response Forensics** | Immediate `rm -f` via `remove-threat.sh` (scoped to `/opt/soc-test`) | Move detected files to a **chmod `000` Quarantine Vault** (`mv` + record SHA-256/timestamps) instead of permanent deletion to preserve **Digital Forensics Chain of Custody** |
+| **Rule Lifecycle & Tuning** | ET Open + 7 custom rules (`local-soc.rules`) | Use **ET Pro / Snort Subscriber** rulesets, automate nightly `suricata-update` with staged dry-run validation (`suricata -T`), and tune noisy web-app false positives via `threshold.conf` |
+| **Kernel `auditd` Hardening** | Standard `soc-audit.rules` | Append **`-e 2` (immutable mode)** at the end of `audit.rules` so attackers with root cannot unload audit rules without a full system reboot, and forward logs off-box immediately |
+
 ## Real-World Engineering & Alert Fatigue Tuning Notes
 1. **OS Compatibility Choice (`Ubuntu 24.04.5 LTS`):** Verified official Wazuh `4.14.11` package & vulnerability feed support for `24.04` (vs untested `26.04`), ensuring clean `suricata-update` and `wazuh-agent` deployment without dependency drift.
 2. **Host Firewall Scoping:** Because the Windows host Ethernet interface is categorized as `Public`, added a narrow inbound rule allowing `TCP 1514,1515` **strictly from `10.10.10.0/24`** rather than weakening global firewall profiles.

@@ -46,3 +46,14 @@ done
   ```lucene
   message:*LAB\-BLOCK\-CORP* AND (NOT (protocol:UDP AND dstport:53))
   ```
+
+## Production Hardening Blueprint (Real-World Enterprise Deployment)
+Operating **Detection-as-Code (DaC)** in a **real production enterprise** turns manual CLI compilation into an automated, peer-reviewed **GitOps Security Engineering Pipeline**:
+
+| Area | Lab Configuration | Production Enterprise Hardening (Secure Standard) |
+| :--- | :--- | :--- |
+| **Validation & CI/CD** | Manual local `sigma check` & `sigma convert` | Automate via **GitHub Actions / GitLab CI** on every Pull Request: block merge unless `sigma check`, YAML linting, and compilation succeed with `0` errors |
+| **Field Mapping Pipelines** | `--without-pipeline` (raw lab field names) | Maintain custom **`pySigma` processing pipelines** mapping Sigma generic fields to enterprise schemas (**Elastic ECS**, **Splunk CIM**, **Microsoft Sentinel ASIM**) |
+| **Automated Unit Testing** | Manual live attack replay in lab | Pair every Sigma rule with **positive & negative JSON/EVTX test fixtures** (or **Atomic Red Team** purple-team replays) so CI verifies both true-positive firing and false-positive suppression |
+| **SIEM Deployment** | Exported `.spl` & `.lucene` artifacts in Git | Auto-deploy compiled detections from `main` to SIEM via API (e.g., **Elastic Detection Rules API**, **Splunk Saved Searches**, or **Terraform**) with `dry-run` / staging bake-in (`7 days`) before paging SOC |
+| **Governance & Coverage** | 5 core lab rules | Enforce mandatory **Peer Review (`CODEOWNERS`)**, **Rule Owners**, **Runbook Links**, **False Positive Rate (FPR) metrics**, and automated **MITRE ATT&CK Navigator** heatmaps to track detection gaps |

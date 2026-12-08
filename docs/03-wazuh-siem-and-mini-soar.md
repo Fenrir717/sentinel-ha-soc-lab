@@ -45,13 +45,27 @@
 
 | Rule ID | Level | Trigger Condition | MITRE ATT&CK | Tactic |
 | :--- | :--- | :--- | :--- | :--- |
-| `100101` | `7` | `LAB-BLOCK-CORP` (RFC1918 upstream egress attempt) | `T1046`, `T1018` | Discovery |
+| `100101` | `5` *(tuned from `7`)* | `LAB-BLOCK-CORP` (RFC1918 upstream egress attempt) | `T1046`, `T1018` | Discovery |
 | `100102` | `5` | `LAB-EGRESS-DROP` (non-allowlisted outbound port) | `T1046`, `T1571` | Discovery, Command & Control |
 | `100103` | `3` | `WAN-DROP` (unsolicited inbound packet on `ether1`) | — | Perimeter |
 | `100104` | `8` | VRRP failover transition (`now BACKUP` / `now MASTER`) | — | High Availability |
 | `100105` | `9` | Netwatch `WAN DOWN` event | — | High Availability |
 | `100110` | `6` | Single MikroTik authentication failure (`ssh`/`winbox`) | `T1110.001` | Credential Access |
 | `100111` | `10` | **Correlation:** 5+ `100110` failures in 60s (`same_source_ip`) | **`T1110`** | **Credential Access (Brute Force)** |
+| `100113` | `3` | **FP Suppression:** Routine Windows `UDP/53` DNS fallback to RFC1918 | — | Alert Fatigue Tuning |
+| `100114` | `9` | **Correlation:** 8+ non-DNS `LAB-BLOCK-CORP` hits in 60s (`same_source_ip`) | **`T1046`, `T1018`** | **Sustained Lateral Probing** |
+
+## Production Hardening Blueprint (Real-World Enterprise Deployment)
+Deploying Wazuh SIEM + SOAR in a **real production enterprise** requires high availability, encrypted log transport, compliance retention, and hardened webhook security:
+
+| Area | Lab Configuration | Production Enterprise Hardening (Secure Standard) |
+| :--- | :--- | :--- |
+| **SIEM Architecture** | Single-Node Docker (`1×` Manager, `1×` Indexer) | **Multi-Node HA Cluster**: `3×` Wazuh Indexer nodes (quorum) + `2×` Wazuh Manager nodes (Master/Worker) behind an HAProxy/Nginx load balancer |
+| **Syslog Transport** | Plaintext `UDP/514` inside isolated `VLAN 10` | Deploy a local **rsyslog / syslog-ng TLS collector (`TCP/6514`, mTLS)** on the management segment so network logs cannot be sniffed or spoofed in transit |
+| **Identity & Access** | Local `admin` account + self-signed TLS certs | Replace self-signed certs with **Enterprise PKI / Internal CA**, integrate **SAML/OIDC SSO (Azure AD/Okta/Keycloak)**, and enforce least-privilege **RBAC** (Tier-1 Read-Only vs Tier-3 Admin) |
+| **Log Retention & Compliance** | Local Docker volume (ephemeral lab) | Configure OpenSearch **Index State Management (ISM)**: Hot (`30d` NVMe) → Warm (`90d`) → Cold/S3 Glacier (`1–5 years`) with **WORM / Object Lock** for ISO 27001 / UU PDP audit compliance |
+| **SOAR Webhook Security** | HTTP `http://soar-n8n:5678` on internal Docker bridge | Terminate **HTTPS (TLS 1.3)**, require **HMAC-SHA256 / Bearer Token** verification on incoming webhooks, store API keys/Telegram tokens in **HashiCorp Vault / Secrets Manager**, and back n8n with **PostgreSQL + Queue Mode (Redis)** |
+| **Alert Fatigue Governance** | Custom XML suppression (`100113` / `100114`) | Enforce formal **Detection Tuning SLAs**, deduplication/throttling windows, and bi-weekly False Positive reviews tracked in a SIEM ticketing queue |
 
 ## Real-World Troubleshooting Log
 1. **OpenSearch Kernel Limit (`vm.max_map_count`):** Default WSL2 `docker-desktop` had `65530` (causing OpenSearch startup risk). Set `vm.max_map_count=262144` via `wsl -d docker-desktop -u root sysctl -w vm.max_map_count=262144`.

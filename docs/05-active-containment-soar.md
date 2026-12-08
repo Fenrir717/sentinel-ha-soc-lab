@@ -77,6 +77,18 @@ Triggered a `Rule 100111` (Level 10 — MITRE `T1110` Brute Force) alert for sim
 - **Live Telegram SOAR — Guardrail Protection (`10.10.10.50` ignored) + Dual-CCR1009 Layer-3 Auto-Block (`10.10.10.99` `BLOCKED (201)` on CCR1 & CCR2):**
   ![Telegram SOAR Active Containment](../evidence/screenshots/16-telegram-soar-active-containment.png)
 
+## Production Hardening Blueprint (Real-World Enterprise Deployment)
+Moving automated Layer-3 containment from a lab into a **real production enterprise** requires encrypted API transport, threat-intel verification, and human-in-the-loop safeguards against self-inflicted outages:
+
+| Area | Lab Configuration | Production Enterprise Hardening (Secure Standard) |
+| :--- | :--- | :--- |
+| **Router API Transport** | HTTP REST API (`www`, `TCP/80`) restricted to `10.10.10.50/32` | Disable HTTP `www`; enforce **HTTPS REST API (`www-ssl`, `TCP/443`)** with an internal PKI TLS certificate and strict TLS verification (`allowUnauthorizedCerts: false`) |
+| **Credential Storage** | Password configured inside n8n workflow node | Store API credentials in **n8n Encrypted Credentials / HashiCorp Vault** with 90-day automated rotation — never hardcode secrets inside Code nodes |
+| **Pre-Block Enrichment** | Direct block on `Level >= 9` rule match | Enrich external IPs via **AbuseIPDB + GreyNoise + VirusTotal** before blocking to filter out benign scanners, corporate NAT gateways, or shared CDN/proxy edges |
+| **Human-in-the-Loop (HITL)** | Fully automatic block for all qualifying rules | Auto-block confirmed **external attacker IPs** immediately, but require **1-click Analyst Approval** (Slack/Telegram/Jira) before blocking internal RFC1918 assets, VIPs, or production servers |
+| **Enterprise Scale Blocking** | Direct REST API `PUT` to 2× MikroTik CCR1009 | Publish malicious IPs to a central **External Dynamic List (EDL)** (Palo Alto/Fortinet) or **BGP RTBH / Flowspec** so dozens of perimeter firewalls sync atomically without API rate limits |
+| **Auditability & Case Mgmt** | Telegram confirmation message | Automatically open an incident ticket in **TheHive / Jira / ServiceNow** logging rule ID, evidence hash, blocked IP, expiration TTL, and unblocking audit trail |
+
 ## Enterprise Architecture Context: SOAR Dynamic Containment vs. Inline IPS
 In enterprise SOC operations, this pattern is known as **SOAR-Orchestrated Dynamic Firewall Containment** (analogous to **Cortex XSOAR pushing IPs to Palo Alto External Dynamic Lists / Dynamic Address Groups**), rather than a traditional inline IPS:
 
