@@ -1,0 +1,50 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 1. Universal SNMP Exporter (MikroTik CCR1 & CCR2 - standard NOC multi-vendor pattern)
+  - job_name: "snmp_mikrotik"
+    static_configs:
+      - targets:
+          - 10.10.10.2  # CCR1-MASTER
+          - 10.10.10.3  # CCR2-BACKUP
+    metrics_path: /snmp
+    params:
+      auth: [public_v2]
+      module: [mikrotik]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: snmp-exporter:9116
+
+  # 2. ICMP Ping Latency & Uptime (Blackbox Exporter)
+  - job_name: "blackbox_icmp"
+    metrics_path: /probe
+    params:
+      module: [icmp]
+    static_configs:
+      - targets:
+          - 10.10.10.1  # VRRP Virtual IP
+          - 10.10.10.2  # CCR1-MASTER
+          - 10.10.10.3  # CCR2-BACKUP
+          - 1.1.1.1     # Upstream Public DNS
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # 3. MKTXP Exporter (Deep MikroTik Metrics: VRRP, Netwatch, Firewall, CPU, RAM, Bandwidth)
+  - job_name: "mktxp_mikrotik"
+    static_configs:
+      - targets: ["mktxp:49090"]

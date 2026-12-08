@@ -23,6 +23,7 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | **Endpoint & Suricata L7** | **`ubuntu-target-61`** (`Ubuntu 24.04.5 LTS`, Bridged `VLAN 10`) + **Wazuh Agent** + **`auditd`** + **Suricata 7.0.3** (`53,598` ET Open + custom rules) | Real-time L7 detection (`SQLi`, `LFI`, `sqlmap` → `T1190`, `T1083`, `T1595.002`) + real-time **FIM (`T1565.001`)** + `execve` audit |
 | **Mini-SOAR & Containment** | `wazuh-integratord` (`custom-n8n.py`, `Level >= 8`) → **n8n** → **Telegram** + **Dual MikroTik REST API** (`SOC-BLACKLIST`) | **`< 3s`** alert delivery + synchronized Layer-3 auto-blocking on **both CCR1 & CCR2** (`10m` timeout + anti-lockout guardrail) |
 | **Detection-as-Code** | 5 **Sigma HQ YAML** rules validated with `sigma check` (`0` issues) + `pySigma` compilation | Portable queries auto-compiled to **Splunk SPL** & **Elastic/Kibana Lucene** |
+| **NOC Observability** | **Grafana + Prometheus + SNMP + Blackbox ICMP + MKTXP** (~300 MB RAM) | **8/8 targets UP**; live Dual CCR1009 bandwidth (`14.0 Mbps` burst), ICMP latency, uptime, packet drops, & temp thresholds (`55–61 °C`) |
 
 ---
 
@@ -100,6 +101,11 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 - **Anti-Lockout Guardrail (`10.10.10.50` protected) + Synchronized `SOC-BLACKLIST` Enforcement (`BLOCKED (201)` on both `CCR1` & `CCR2`):**
 ![Telegram SOAR Active Containment](evidence/screenshots/16-telegram-soar-active-containment.png)
 
+### 8. NOC Observability — Dual CCR1009 Live Grafana Dashboard (`Prometheus + SNMP + Blackbox + MKTXP`)
+- **HA Reachability (`4/4 UP`), CPU/Temp Thresholds, Uptime, & Live Traffic Spike (`14.0 Mbps` Peak):**
+![Grafana NOC Overview](evidence/screenshots/17a-grafana-noc-overview.png)
+![Grafana NOC Traffic Spike](evidence/screenshots/17b-grafana-noc-traffic-spike.png)
+
 ---
 
 ## Repository Structure & Detailed Runbooks
@@ -112,24 +118,27 @@ This project demonstrates a complete, defense-in-depth **Network Security & Blue
 | [`docs/04-endpoint-agent-suricata-l7.md`](docs/04-endpoint-agent-suricata-l7.md) | Ubuntu 24.04.5 LTS agent enrollment, kernel `auditd`, real-time FIM, & Suricata 7.0.3 L7 IDS |
 | [`docs/05-active-containment-soar.md`](docs/05-active-containment-soar.md) | Automated Layer-3 Active Containment (`n8n` → Dual CCR1009 REST API `SOC-BLACKLIST` + anti-lockout) |
 | [`docs/06-detection-as-code-sigma.md`](docs/06-detection-as-code-sigma.md) | Sigma HQ YAML catalog (`sigma check`: 0 issues) + `pySigma` compilation to Splunk SPL & Elastic Lucene |
+| [`docs/07-noc-observability-grafana.md`](docs/07-noc-observability-grafana.md) | Grafana + Prometheus + SNMP + Blackbox + MKTXP NOC stack for Dual CCR1009 live telemetry |
 | [`detections/`](detections/) | Vendor-agnostic Sigma YAML rules (`sigma/`) + compiled Splunk SPL & Elastic Lucene outputs |
+| [`configs/noc/`](configs/noc/) | Sanitized NOC Docker Compose, Prometheus, Blackbox, MKTXP, & Grafana dashboard JSON |
 | [`configs/mikrotik/`](configs/mikrotik/) | Sanitized RouterOS v7 configs (`CCR1`, `CCR2`, and `Air-Gap Mode` kill-switch) |
 | [`configs/suricata/`](configs/suricata/) | Suricata 7.0.3 `af-packet` VLAN 10 overrides & custom L7 SQLi/LFI/Recon rules |
 | [`configs/auditd/`](configs/auditd/) | Linux kernel `execve` & privilege-escalation audit rules (`soc-audit.rules`) |
 | [`configs/wazuh/`](configs/wazuh/) | Custom MikroTik & Suricata MITRE ATT&CK XML rules, decoders, agent snippet, & `custom-n8n.py` |
 | [`configs/soar/`](configs/soar/) | Ready-to-import `n8n` Mini-SOAR Telegram workflow JSON (zero hardcoded secrets) |
-| [`evidence/`](evidence/) | 20 OPSEC-sanitized verification screenshots + live 45s failover ping log |
+| [`evidence/`](evidence/) | 23 OPSEC-sanitized verification screenshots + live 45s failover ping log |
 
 ---
 
-## Roadmap (Iterative Lab Expansion)
+## Roadmap (Complete — All 7 Phases Verified)
 - [x] **Phase 1:** Linksys LGS328C 802.1Q VLAN Partitioning + PVID + Ingress Filtering
 - [x] **Phase 2:** Dual MikroTik CCR1009 VRRP HA + Netwatch WAN Tracking + 15-Rule Zero-Leak Firewall
 - [x] **Phase 3:** Wazuh v4.14.11 SIEM + Custom PCRE2 MikroTik Decoders & MITRE ATT&CK Correlation Rules
-- [x] **Phase 3B:** n8n Mini-SOAR Real-Time Telegram Alerting (`Level >= 7`)
-- [x] **Phase 4:** Deploy Ubuntu `24.04.5 LTS` Endpoint Agent (`10.10.10.61`), Kernel `auditd`, Real-Time FIM & **Suricata 7.0.3 L7 IDS** (`53,598` ET Open + Custom Rules)
+- [x] **Phase 3B:** n8n Mini-SOAR Real-Time Telegram Alerting (`Level >= 8`)
+- [x] **Phase 4:** Deploy Ubuntu `24.04.5 LTS` Endpoint Agent (`10.10.10.61`), Kernel `auditd`, Real-Time FIM, **Suricata 7.0.3 L7 IDS** (`53,602` ET Open + OWASP Top 10/Port Scan) & **VirusTotal Active Response Auto-Delete**
 - [x] **Phase 5:** Automated Active Containment (`n8n` → **Dual MikroTik CCR1009 REST API** `SOC-BLACKLIST`, `10m` auto-expire + anti-lockout guardrail)
 - [x] **Phase 6:** Export Sanitized Lab Detections to Multi-SIEM **Sigma HQ Rules** (`pySigma` / `sigma-cli` → **Splunk SPL** & **Elastic Lucene**, `0` validation issues)
+- [x] **Phase 7 (Bonus NOC):** Real-Time **Grafana + Prometheus + SNMP + Blackbox ICMP + MKTXP** Observability Dashboard for Dual MikroTik CCR1009
 
 ---
 
