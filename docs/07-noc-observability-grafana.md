@@ -26,11 +26,28 @@ Complement the security/log plane (Wazuh SIEM) with a lightweight, multi-vendor 
    - Verify all **8/8 Prometheus targets** report `health=up` at `http://127.0.0.1:9090/targets`.
 3. **Open & Customize Dashboard in Grafana (`http://127.0.0.1:3001`):**
    - Import [`configs/noc/sentinel-ha-noc-dashboard.json`](../configs/noc/sentinel-ha-noc-dashboard.json) (Prometheus datasource auto-provisioned).
-   - Useful PromQL queries added manually for NOC capacity & fault reporting:
-     - **Router Uptime:** `mktxp_system_uptime` (Unit: `duration (s)`)
-     - **Interface Bandwidth (Mbps):** `rate(mktxp_interface_rx_byte_total{name=~"ether1|ether4|vrrp.*"}[1m]) * 8 / 1e6`
-     - **Packet Drops & Errors (pps):** `rate(mktxp_interface_rx_drop_total[1m]) + rate(mktxp_interface_tx_drop_total[1m])`
-     - **ICMP Latency (ms):** `probe_duration_seconds{job="blackbox_icmp"} * 1000`
+   - **How to Add Custom Panels Manually (Step-by-Step):**
+     1. Click **Edit** (top-right) → **`+` → Add visualization** → select **Prometheus**.
+     2. Switch the query editor toggle from **`Builder`** to **`Code`** (right side of the query bar).
+     3. Paste a PromQL query and click **Run queries** (`Shift + Enter`):
+        - **Router Uptime (`Stat`):** `mktxp_system_uptime` → Unit: `Time → duration (s)`
+        - **Interface Bandwidth (`Time series`):** `rate(mktxp_interface_rx_byte_total{name=~"ether1|ether4|vrrp.*"}[1m]) * 8 / 1e6` → Unit: `Mbps`
+        - **Packet Drops & Errors (`Time series`):** `rate(mktxp_interface_rx_drop_total[1m]) + rate(mktxp_interface_tx_drop_total[1m])` → Unit: `packets/sec (pps)`
+        - **ICMP Latency (`Time series`):** `probe_duration_seconds{job="blackbox_icmp"} * 1000` → Unit: `ms`
+     4. Expand **`> Options`** below the query box → set **Legend** to `Custom` (e.g., `{{routerboard_name}}` or `{{routerboard_name}} {{name}}`).
+     5. For **Enterprise Traffic & Capacity Reports:** in the right sidebar under **Legend → Values**, enable **`Last *`**, **`Mean` (Average)**, and **`Max` (Peak)**; export raw data via **Panel `⋮` → Inspect → Data → Download CSV** or use **Kiosk Mode** (`d` then `k`).
+
+## Production Hardening Blueprint (Real-World Enterprise Deployment)
+While the lab uses simplified credentials inside an isolated VLAN (`10.10.10.0/24`), deploying this NOC stack into a **real production enterprise** requires the following security hardening:
+
+| Area | Lab Configuration | Production Enterprise Hardening (Secure Standard) |
+| :--- | :--- | :--- |
+| **SNMP Protocol** | `SNMPv2c` (`public`, locked to `10.10.10.50/32`) | Enforce **SNMPv3 (`authPriv`: SHA-256 + AES-128)** with unique per-site credentials; disable SNMPv1/v2c |
+| **RouterOS API** | `api` (`TCP/8728`) | Enforce **`api-ssl` (`TCP/8729`, TLS)** with a dedicated **Read-Only** user (`policy=read,api`) — never share write/SOAR credentials with monitoring |
+| **Network Plane** | Shared lab VLAN (`10.10.10.0/24`) | Place Prometheus/Grafana & SNMP/API endpoints on an isolated **Out-of-Band (OOB) Management VLAN** unreachable from user/guest VLANs |
+| **Grafana Access** | HTTP `:3001`, default lab login | Terminate **HTTPS (TLS 1.3)** via Nginx/Caddy reverse proxy, rotate admin credentials, enforce **SSO/LDAP + RBAC** (*Viewer* vs *Editor*) |
+| **Retention & Alerting** | `7d` local Docker volume | Configure `30d–90d` TSDB retention (or Thanos/Mimir long-term storage) + **Grafana Alerting / Alertmanager** for WAN down, link saturation `> 80%`, and CPU temp `> 65 °C` |
+| **Multi-Vendor Scale** | Dual MikroTik CCR1009 | Extend `prometheus.yml` with `unpoller` (Ubiquiti UniFi), `snmp_exporter` (Cisco/Fortinet/Palo Alto/Linksys), and `node_exporter`/`windows_exporter` (servers) |
 
 ## Live Traffic Spike Verification
 Generated 3× 25 MB HTTPS bursts (~90 Mbps) strictly through `CCR1-MASTER` (`curl --interface 10.10.10.50 https://speed.cloudflare.com/__down?bytes=25000000 -o NUL`):
