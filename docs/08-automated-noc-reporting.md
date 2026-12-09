@@ -28,15 +28,24 @@ Replace manual dashboard screenshots with a reproducible **Python NOC Automation
 
 ## Step-by-Step Deployment & Execution Guide
 
-1. **Install Python Dependencies:**
+1. **Install Python Dependencies (Windows / Linux Host):**
    ```bash
    pip install requests numpy jinja2 matplotlib
    ```
+   *(PDF rendering uses headless Microsoft Edge / Google Chrome already installed on Windows/Linux — no GTK/Cairo DLLs required.)*
 2. **Enable Per-Host Session Telemetry in `mktxp.conf`:**
-   - Set `connection_stats = True` and `dhcp_lease = True` in [`configs/noc/mktxp.conf`](../configs/noc/mktxp.conf), then restart `noc-mktxp`.
-3. **Create a Least-Privilege Grafana Service Account (`Viewer`):**
-   - In Grafana: **Administration → Users and access → Service accounts → Add service account** (`noc-reporter`, Role: **`Viewer`**) → **Add service account token**.
-   - Store the token locally outside Git (e.g., `.noc_reporter_token` or environment variable `GRAFANA_TOKEN`).
+   - Set `connection_stats = True`, `connection_stats_destinations = True`, `dhcp = True`, and `dhcp_lease = True` in [`configs/noc/mktxp.conf`](../configs/noc/mktxp.conf), then restart MKTXP:
+     ```bash
+     docker restart noc-mktxp
+     ```
+3. **Create & Verify a Least-Privilege Grafana Service Account (`Viewer`):**
+   - Open Grafana (`http://127.0.0.1:3001`) → left menu **Administration → Users and access → Service accounts → Add service account**.
+   - Name: `noc-reporter`, Role: **`Viewer`** → click **Create** → **Add service account token** → copy the token into a local file outside Git (e.g., `..\noc-grafana-lab\.noc_reporter_token`).
+   - Verify token access against the Grafana Datasource Proxy API:
+     ```powershell
+     $tok = (Get-Content ..\.noc_reporter_token -Raw).Trim()
+     Invoke-RestMethod -Uri "http://127.0.0.1:3001/api/datasources/proxy/uid/PBFA97CFB590B2093/api/v1/query?query=up" -Headers @{ Authorization = "Bearer $tok" }
+     ```
 4. **Run the Automated Report Generator:**
    ```powershell
    # Rapid lab verification (last 6 hours, 4 slices)
@@ -45,24 +54,26 @@ Replace manual dashboard screenshots with a reproducible **Python NOC Automation
    # Enterprise monthly report (4 weekly breakdowns)
    python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --month 2026-12 --out-dir .\reports
    ```
+   - Outputs both `reports/noc_report_<mode>.html` and `reports/noc_report_<mode>.pdf`.
 
-## Manual Verification & Extraction Guide (Grafana UI)
-Before automating with Python, NOC engineers must know how to extract and verify every metric manually via the Grafana Web UI (useful for spot-checking numbers or during script downtime):
+## Manual Step-by-Step Verification Guide (Grafana UI)
+Before relying on automation, NOC engineers can extract and verify every metric manually via the Grafana Web UI:
 
-1. **Set Exact Time Windows (`Time Picker`):**
-   - Click the top-right **Time Picker** and enter explicit `From` / `To` timestamps (e.g., full month `01`–`31`, or weekly 7-day slices `01–07`, `08–14`, `15–21`, `22–end`) → **Apply time range**.
-2. **Extract `Max`, `Avg (Mean)`, and `95th Percentile`:**
-   - **Dashboard Legend Table (`Max` & `Mean`):** Edit panel → right sidebar **Legend → Mode: `Table`** → enable **`Max`** and **`Mean`**.
-   - **Direct `95th Percentile` via `Explore` (`Code` mode):**
+1. **Step 1 — Set Exact Time Window:**
+   - Click the **Time Picker** (top-right clock icon) → enter exact `From` / `To` dates (e.g., full month `01`–`31`, or weekly 7-day slices `01–07`, `08–14`, `15–21`, `22–end`) → click **Apply time range**.
+2. **Step 2 — Read `Max` & `Avg (Mean)` Directly on Dashboard Panels:**
+   - Open any panel → click **Edit** → in the right sidebar under **Legend**, set **Mode** to **`Table`** → under **Values**, enable **`Max`** and **`Mean`**.
+3. **Step 3 — Compute `95th Percentile` & Raw Metrics via `Explore` or `CSV`:**
+   - **Option A (PromQL in `Explore`):** Left menu **Explore** → select **Prometheus** → toggle **`Builder` → `Code`** → run:
      ```promql
      quantile_over_time(0.95, (rate(mktxp_interface_rx_byte_total{routerboard_name="CCR1-MASTER",name="ether1"}[2m]) * 8 / 1e6)[7d:1m])
      ```
-   - **Spreadsheet Calculation (`CSV`):** Click panel **`⋮` → Inspect → Data → Download CSV**, then compute `=MAX(...)`, `=AVERAGE(...)`, and `=PERCENTILE.INC(..., 0.95)` in Excel / Google Sheets.
-3. **Export Clean Panel Graphs:**
-   - Press **`v`** (or **`⋮` → View**) for full-screen clean panel capture without dashboard clutter, or use **Share → Direct link rendered image** when the *Grafana Image Renderer* plugin is installed.
-4. **Manual Top Endpoints & Alert History:**
-   - **Top Active Endpoints:** Run `topk(10, mktxp_connection_stats{routerboard_name="CCR1-MASTER"})` in **Explore** (switch view to **Table** or **Bar gauge**).
-   - **Incident Evidence:** Open **Alerting → Alert rules → State history** to inspect exact `FIRING` / `NORMAL` transition timestamps.
+   - **Option B (CSV + Excel):** On any dashboard panel, click **`⋮` → Inspect → Data → Download CSV**, then run `=MAX(...)`, `=AVERAGE(...)`, and `=PERCENTILE.INC(..., 0.95)` in Excel / Google Sheets.
+4. **Step 4 — Capture Clean Appendix Graphs:**
+   - On any panel, click **`⋮` → View** (or press **`v`**) for full-screen clean rendering before taking a screenshot, or click **Share → Direct link rendered image** if the *Grafana Image Renderer* plugin is installed.
+5. **Step 5 — Check Top Active Endpoints & Incident History:**
+   - **Top Active Endpoints:** In **Explore (`Code`)**, run `topk(10, mktxp_connection_stats{routerboard_name="CCR1-MASTER"})` and switch the visualization to **Table** or **Bar gauge**.
+   - **Alert / Incident Evidence:** Open **Alerting → Alert rules**, click any rule, and open **State history** to view exact `FIRING` / `NORMAL` timestamps.
 
 ## Production Hardening Blueprint (Real-World Enterprise Deployment)
 
