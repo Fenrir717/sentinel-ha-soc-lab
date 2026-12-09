@@ -46,6 +46,24 @@ Replace manual dashboard screenshots with a reproducible **Python NOC Automation
    python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --month 2026-12 --out-dir .\reports
    ```
 
+## Manual Verification & Extraction Guide (Grafana UI)
+Before automating with Python, NOC engineers must know how to extract and verify every metric manually via the Grafana Web UI (useful for spot-checking numbers or during script downtime):
+
+1. **Set Exact Time Windows (`Time Picker`):**
+   - Click the top-right **Time Picker** and enter explicit `From` / `To` timestamps (e.g., full month `01`–`31`, or weekly 7-day slices `01–07`, `08–14`, `15–21`, `22–end`) → **Apply time range**.
+2. **Extract `Max`, `Avg (Mean)`, and `95th Percentile`:**
+   - **Dashboard Legend Table (`Max` & `Mean`):** Edit panel → right sidebar **Legend → Mode: `Table`** → enable **`Max`** and **`Mean`**.
+   - **Direct `95th Percentile` via `Explore` (`Code` mode):**
+     ```promql
+     quantile_over_time(0.95, (rate(mktxp_interface_rx_byte_total{routerboard_name="CCR1-MASTER",name="ether1"}[2m]) * 8 / 1e6)[7d:1m])
+     ```
+   - **Spreadsheet Calculation (`CSV`):** Click panel **`⋮` → Inspect → Data → Download CSV**, then compute `=MAX(...)`, `=AVERAGE(...)`, and `=PERCENTILE.INC(..., 0.95)` in Excel / Google Sheets.
+3. **Export Clean Panel Graphs:**
+   - Press **`v`** (or **`⋮` → View**) for full-screen clean panel capture without dashboard clutter, or use **Share → Direct link rendered image** when the *Grafana Image Renderer* plugin is installed.
+4. **Manual Top Endpoints & Alert History:**
+   - **Top Active Endpoints:** Run `topk(10, mktxp_connection_stats{routerboard_name="CCR1-MASTER"})` in **Explore** (switch view to **Table** or **Bar gauge**).
+   - **Incident Evidence:** Open **Alerting → Alert rules → State history** to inspect exact `FIRING` / `NORMAL` transition timestamps.
+
 ## Production Hardening Blueprint (Real-World Enterprise Deployment)
 
 | Area | Lab Configuration | Production Enterprise Hardening (Secure Standard) |
