@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ meta.title }}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 16mm 14mm 16mm 14mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+      color: #1f2937;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      margin: 0;
+      padding: 0;
+    }
+    .doc-title {
+      color: #a91d1d;
+      font-size: 15pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.2px;
+    }
+    .doc-subtitle {
+      font-size: 10pt;
+      margin: 0 0 2px 0;
+      color: #111827;
+    }
+    .doc-meta {
+      font-size: 9.5pt;
+      font-style: italic;
+      color: #374151;
+      margin: 0 0 16px 0;
+    }
+    h2.section-head {
+      color: #0b3d6b;
+      font-size: 11.5pt;
+      font-weight: 700;
+      margin: 18px 0 8px 0;
+      page-break-after: avoid;
+    }
+    h3.sub-head {
+      color: #0b3d6b;
+      font-size: 10.5pt;
+      font-weight: 700;
+      margin: 14px 0 6px 0;
+      page-break-after: avoid;
+    }
+    table.noc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+    }
+    table.noc-table th,
+    table.noc-table td {
+      border: 1px solid #374151;
+      padding: 6px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.noc-table th {
+      background-color: #f8dfc2;
+      color: #111827;
+      font-weight: 700;
+      text-align: center;
+    }
+    table.noc-table td.param-col {
+      font-weight: 700;
+      width: 34%;
+      color: #111827;
+    }
+    table.noc-table td.val-col {
+      width: 33%;
+    }
+    .chart-block {
+      margin: 8px 0 14px 0;
+      page-break-inside: avoid;
+    }
+    .chart-block img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 3px;
+      border: 1px solid #1f2937;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+    .badge-ok {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 600;
+      font-size: 8.5pt;
+    }
+    .badge-warn {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 600;
+      font-size: 8.5pt;
+    }
+    .badge-crit {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: #fee2e2;
+      color: #991b1b;
+      font-weight: 600;
+      font-size: 8.5pt;
+    }
+    .footer-note {
+      margin-top: 18px;
+      font-size: 8.5pt;
+      color: #6b7280;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1 class="doc-title">{{ meta.title }}</h1>
+  <p class="doc-subtitle"><strong>Provider:</strong> {{ meta.provider }} &nbsp;|&nbsp; <strong>Router:</strong> {{ meta.routers_label }}</p>
+  <p class="doc-meta">Periode: {{ meta.period_label }} &nbsp;|&nbsp; Sumber: Grafana Proxy API ({{ meta.grafana_label }}) &nbsp;|&nbsp; Digenerate: {{ meta.generated_at }}</p>
+
+  <!-- SECTION 1: FULL PERIOD TRAFFIC SUMMARY -->
+  <h2 class="section-head">1. Rincian Penggunaan Internet &amp; VRRP Gateway ({{ meta.full_window_label }})</h2>
+  <table class="noc-table">
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>{{ meta.link1_name }}</th>
+        <th>{{ meta.link2_name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="param-col">Kapasitas Layanan</td><td class="val-col">{{ summary.link1.capacity }}</td><td class="val-col">{{ summary.link2.capacity }}</td></tr>
+      <tr><td class="param-col">Max. Tx</td><td class="val-col">{{ summary.link1.max_tx }}</td><td class="val-col">{{ summary.link2.max_tx }}</td></tr>
+      <tr><td class="param-col">Avg. Tx</td><td class="val-col">{{ summary.link1.avg_tx }}</td><td class="val-col">{{ summary.link2.avg_tx }}</td></tr>
+      <tr><td class="param-col">95<sup>th</sup> Tx</td><td class="val-col">{{ summary.link1.p95_tx }}</td><td class="val-col">{{ summary.link2.p95_tx }}</td></tr>
+      <tr><td class="param-col">Max. Rx</td><td class="val-col">{{ summary.link1.max_rx }}</td><td class="val-col">{{ summary.link2.max_rx }}</td></tr>
+      <tr><td class="param-col">Avg. Rx</td><td class="val-col">{{ summary.link1.avg_rx }}</td><td class="val-col">{{ summary.link2.avg_rx }}</td></tr>
+      <tr><td class="param-col">95<sup>th</sup> Rx</td><td class="val-col">{{ summary.link1.p95_rx }}</td><td class="val-col">{{ summary.link2.p95_rx }}</td></tr>
+      <tr><td class="param-col">Max. Active IP Sessions</td><td colspan="2">{{ summary.max_sessions }}</td></tr>
+      <tr><td class="param-col">Avg. Active IP Sessions</td><td colspan="2">{{ summary.avg_sessions }}</td></tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 2: SUB-PERIOD TRAFFIC BREAKDOWN -->
+  <h2 class="section-head">2. Rincian Penggunaan Internet per Sub-Periode</h2>
+  {% for sub in subperiods %}
+  <h3 class="sub-head">2.{{ loop.index }}. {{ sub.label }}</h3>
+  <table class="noc-table">
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>{{ meta.link1_name }}</th>
+        <th>{{ meta.link2_name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="param-col">Max. Tx</td><td class="val-col">{{ sub.link1.max_tx }}</td><td class="val-col">{{ sub.link2.max_tx }}</td></tr>
+      <tr><td class="param-col">Avg. Tx</td><td class="val-col">{{ sub.link1.avg_tx }}</td><td class="val-col">{{ sub.link2.avg_tx }}</td></tr>
+      <tr><td class="param-col">95<sup>th</sup> Tx</td><td class="val-col">{{ sub.link1.p95_tx }}</td><td class="val-col">{{ sub.link2.p95_tx }}</td></tr>
+      <tr><td class="param-col">Max. Rx</td><td class="val-col">{{ sub.link1.max_rx }}</td><td class="val-col">{{ sub.link2.max_rx }}</td></tr>
+      <tr><td class="param-col">Avg. Rx</td><td class="val-col">{{ sub.link1.avg_rx }}</td><td class="val-col">{{ sub.link2.avg_rx }}</td></tr>
+      <tr><td class="param-col">95<sup>th</sup> Rx</td><td class="val-col">{{ sub.link1.p95_rx }}</td><td class="val-col">{{ sub.link2.p95_rx }}</td></tr>
+      <tr><td class="param-col">Max. Active IP Sessions</td><td colspan="2">{{ sub.max_sessions }}</td></tr>
+      <tr><td class="param-col">Avg. Active IP Sessions</td><td colspan="2">{{ sub.avg_sessions }}</td></tr>
+    </tbody>
+  </table>
+  {% endfor %}
+
+  <!-- SECTION 3: ROUTER RESOURCES -->
+  <div class="page-break"></div>
+  <h2 class="section-head">3. Rincian Penggunaan Sumber Daya Perangkat Jaringan ({{ meta.full_window_label }})</h2>
+  <table class="noc-table">
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>{{ resources.r1.name }}</th>
+        <th>{{ resources.r2.name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="param-col">Uptime</td><td class="val-col">{{ resources.r1.uptime }}</td><td class="val-col">{{ resources.r2.uptime }}</td></tr>
+      <tr><td class="param-col">Max. CPU (%)</td><td class="val-col">{{ resources.r1.max_cpu }}</td><td class="val-col">{{ resources.r2.max_cpu }}</td></tr>
+      <tr><td class="param-col">Avg. CPU (%)</td><td class="val-col">{{ resources.r1.avg_cpu }}</td><td class="val-col">{{ resources.r2.avg_cpu }}</td></tr>
+      <tr><td class="param-col">Avg. Memory (%)</td><td class="val-col">{{ resources.r1.avg_mem }}</td><td class="val-col">{{ resources.r2.avg_mem }}</td></tr>
+      <tr><td class="param-col">Max. Storage (%)</td><td class="val-col">{{ resources.r1.max_disk }}</td><td class="val-col">{{ resources.r2.max_disk }}</td></tr>
+      <tr><td class="param-col">Temperature (&deg;C)</td><td class="val-col">{{ resources.r1.temp }}</td><td class="val-col">{{ resources.r2.temp }}</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="section-head">4. Ringkasan Ketersediaan HA &amp; Latensi ICMP (Blackbox Probe)</h2>
+  <table class="noc-table">
+    <thead>
+      <tr>
+        <th>Target</th>
+        <th>Availability (%)</th>
+        <th>Avg Latency (ms)</th>
+        <th>Max Latency (ms)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in availability %}
+      <tr>
+        <td class="param-col">{{ item.target }}</td>
+        <td>{{ item.uptime_pct }}</td>
+        <td>{{ item.avg_ms }}</td>
+        <td>{{ item.max_ms }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- SECTION 5: CHARTS -->
+  <div class="page-break"></div>
+  <h2 class="section-head">5. Lampiran Grafik dan Bukti Data Terkait</h2>
+
+  {% for chart in charts %}
+  <h3 class="sub-head">5.{{ loop.index }}. {{ chart.title }}</h3>
+  <div class="chart-block">
+    <img src="{{ chart.uri }}" alt="{{ chart.title }}" />
+  </div>
+  {% endfor %}
+
+  <!-- SECTION 6: INCIDENTS & ALERTS -->
+  <h2 class="section-head">6. Bukti Insiden, Status Alert NOC &amp; Kendala</h2>
+  <table class="noc-table">
+    <thead>
+      <tr>
+        <th>Alert Rule / Komponen</th>
+        <th>Group</th>
+        <th>Severity</th>
+        <th>Status Saat Ini</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for al in alerts %}
+      <tr>
+        <td class="param-col">{{ al.name }}</td>
+        <td>{{ al.group }}</td>
+        <td>{{ al.severity }}</td>
+        <td>
+          {% if al.state == 'firing' %}
+            <span class="badge-crit">FIRING</span>
+          {% elif al.state == 'pending' %}
+            <span class="badge-warn">PENDING</span>
+          {% else %}
+            <span class="badge-ok">NORMAL (OK)</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="footer-note">
+    Laporan ini digenerate secara otomatis oleh <strong>Sentinel HA-NOC Python Reporter</strong> menggunakan Grafana Service Account (Viewer) melalui Datasource Proxy API.
+  </div>
+</body>
+</html>
