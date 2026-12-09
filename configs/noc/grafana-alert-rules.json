@@ -70,7 +70,7 @@
                                    }
                      }
                  ],
-        "updated":  "2026-12-08T06:50:47Z",
+        "updated":  "2026-12-09T04:36:44Z",
         "noDataState":  "Alerting",
         "execErrState":  "Alerting",
         "for":  "1m",
@@ -78,6 +78,95 @@
         "annotations":  {
                             "description":  "Blackbox ICMP probe failed for {{ $labels.instance }}. Check VRRP failover status and physical uplink immediately.",
                             "summary":  "Target {{ $labels.instance }} is DOWN (ICMP unreachable \u003e 1m)"
+                        },
+        "labels":  {
+                       "severity":  "critical",
+                       "team":  "noc"
+                   },
+        "provenance":  "api",
+        "isPaused":  false,
+        "notification_settings":  null,
+        "record":  null
+    },
+    {
+        "id":  4,
+        "uid":  "ag6pz2f6i3mrkb",
+        "orgID":  1,
+        "folderUID":  "noc-alerts-folder",
+        "ruleGroup":  "NOC-Availability",
+        "title":  "VRRP Failover (CCR2-BACKUP Active)",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "PBFA97CFB590B2093",
+                         "model":  {
+                                       "expr":  "mktxp_interface_running{routerboard_name=\"CCR2-BACKUP\",name=\"vrrp-lan\"}",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               0
+                                                                                           ],
+                                                                                "type":  "gt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "A"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2026-12-09T04:37:15Z",
+        "noDataState":  "OK",
+        "execErrState":  "Alerting",
+        "for":  "0s",
+        "keep_firing_for":  "0s",
+        "annotations":  {
+                            "description":  "CCR2-BACKUP took over VRRP Mastership from CCR1-MASTER. Check CCR1-MASTER WAN (ether1), Netwatch, and power immediately.",
+                            "summary":  "VRRP Failover! {{ $labels.routerboard_name }} ({{ $labels.name }}) is now MASTER"
                         },
         "labels":  {
                        "severity":  "critical",
@@ -159,7 +248,7 @@
                                    }
                      }
                  ],
-        "updated":  "2026-12-08T06:50:47Z",
+        "updated":  "2026-12-09T04:32:52Z",
         "noDataState":  "OK",
         "execErrState":  "Alerting",
         "for":  "3m",
@@ -248,7 +337,7 @@
                                    }
                      }
                  ],
-        "updated":  "2026-12-08T06:50:47Z",
+        "updated":  "2026-12-09T04:34:59Z",
         "noDataState":  "OK",
         "execErrState":  "Alerting",
         "for":  "3m",
