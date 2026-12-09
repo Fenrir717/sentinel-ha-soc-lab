@@ -1,0 +1,269 @@
+﻿[
+    {
+        "id":  1,
+        "uid":  "dg6mm3v5lzrpce",
+        "orgID":  1,
+        "folderUID":  "noc-alerts-folder",
+        "ruleGroup":  "NOC-Availability",
+        "title":  "HA Target or WAN Down (ICMP)",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "PBFA97CFB590B2093",
+                         "model":  {
+                                       "expr":  "probe_success{job=\"blackbox_icmp\"}",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               1
+                                                                                           ],
+                                                                                "type":  "lt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "A"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2026-12-08T06:50:47Z",
+        "noDataState":  "Alerting",
+        "execErrState":  "Alerting",
+        "for":  "1m",
+        "keep_firing_for":  "0s",
+        "annotations":  {
+                            "description":  "Blackbox ICMP probe failed for {{ $labels.instance }}. Check VRRP failover status and physical uplink immediately.",
+                            "summary":  "Target {{ $labels.instance }} is DOWN (ICMP unreachable \u003e 1m)"
+                        },
+        "labels":  {
+                       "severity":  "critical",
+                       "team":  "noc"
+                   },
+        "provenance":  "api",
+        "isPaused":  false,
+        "notification_settings":  null,
+        "record":  null
+    },
+    {
+        "id":  2,
+        "uid":  "eg6mm3va6t2iof",
+        "orgID":  1,
+        "folderUID":  "noc-alerts-folder",
+        "ruleGroup":  "NOC-Hardware",
+        "title":  "MikroTik CPU Temperature High (\u003e 60 C)",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "PBFA97CFB590B2093",
+                         "model":  {
+                                       "expr":  "mktxp_system_cpu_temperature",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               60
+                                                                                           ],
+                                                                                "type":  "gt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "A"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2026-12-08T06:50:47Z",
+        "noDataState":  "OK",
+        "execErrState":  "Alerting",
+        "for":  "3m",
+        "keep_firing_for":  "0s",
+        "annotations":  {
+                            "description":  "Hardware temperature exceeded 60 C warning threshold for 3 minutes. Verify rack airflow and fan status.",
+                            "summary":  "Router {{ $labels.routerboard_name }} CPU Temp is high ({{ $values.A }} C)"
+                        },
+        "labels":  {
+                       "severity":  "warning",
+                       "team":  "noc"
+                   },
+        "provenance":  "api",
+        "isPaused":  false,
+        "notification_settings":  null,
+        "record":  null
+    },
+    {
+        "id":  3,
+        "uid":  "fg6mm3vceptkwc",
+        "orgID":  1,
+        "folderUID":  "noc-alerts-folder",
+        "ruleGroup":  "NOC-Performance",
+        "title":  "WAN ICMP Latency High (\u003e 50 ms)",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "PBFA97CFB590B2093",
+                         "model":  {
+                                       "expr":  "probe_duration_seconds{job=\"blackbox_icmp\"} * 1000",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  300,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               50
+                                                                                           ],
+                                                                                "type":  "gt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "A"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2026-12-08T06:50:47Z",
+        "noDataState":  "OK",
+        "execErrState":  "Alerting",
+        "for":  "3m",
+        "keep_firing_for":  "0s",
+        "annotations":  {
+                            "description":  "ICMP round-trip latency exceeded 50 ms for 3 minutes. Check upstream ISP congestion or bandwidth saturation.",
+                            "summary":  "High ICMP latency to {{ $labels.instance }} ({{ $values.A }} ms)"
+                        },
+        "labels":  {
+                       "severity":  "warning",
+                       "team":  "noc"
+                   },
+        "provenance":  "api",
+        "isPaused":  false,
+        "notification_settings":  null,
+        "record":  null
+    }
+]

@@ -36,6 +36,14 @@ Complement the security/log plane (Wazuh SIEM) with a lightweight, multi-vendor 
         - **ICMP Latency (`Time series`):** `probe_duration_seconds{job="blackbox_icmp"} * 1000` → Unit: `ms`
      4. Expand **`> Options`** below the query box → set **Legend** to `Custom` (e.g., `{{routerboard_name}}` or `{{routerboard_name}} {{name}}`).
      5. For **Enterprise Traffic & Capacity Reports:** in the right sidebar under **Legend → Values**, enable **`Last *`**, **`Mean` (Average)**, and **`Max` (Peak)**; export raw data via **Panel `⋮` → Inspect → Data → Download CSV** or use **Kiosk Mode** (`d` then `k`).
+4. **Configure Proactive NOC Alerting → Telegram (`Alerting`):**
+   - Deployed 3 Prometheus-backed alert rules ([`configs/noc/grafana-alert-rules.json`](../configs/noc/grafana-alert-rules.json)) to detect availability and performance degradation proactively before outages occur:
+     | Rule Group | Alert Rule | Condition & Duration | Severity |
+     | :--- | :--- | :--- | :--- |
+     | `NOC-Availability` | **HA Target or WAN Down (ICMP)** | `probe_success{job="blackbox_icmp"} < 1` for `1m` | `critical` |
+     | `NOC-Hardware` | **MikroTik CPU Temperature High (> 60 C)** | `mktxp_system_cpu_temperature > 60` for `3m` | `warning` |
+     | `NOC-Performance` | **WAN ICMP Latency High (> 50 ms)** | `probe_duration_seconds{job="blackbox_icmp"} * 1000 > 50` for `3m` | `warning` |
+   - **Telegram Contact Point & Routing:** Create Contact Point `Telegram NOC Alerts` (type `Telegram`), set **Optional Telegram settings → Parse mode: `None`** *(prevents `400 Bad Request` HTML entity errors on Grafana predefined alert templates)*, verify delivery via **Test**, and route **Default Notification Policy** to `Telegram NOC Alerts`.
 
 ## Production Hardening Blueprint (Real-World Enterprise Deployment)
 While the lab uses simplified credentials inside an isolated VLAN (`10.10.10.0/24`), deploying this NOC stack into a **real production enterprise** requires the following security hardening:
