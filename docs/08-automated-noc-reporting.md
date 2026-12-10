@@ -48,13 +48,13 @@ Replace manual dashboard screenshots with a reproducible **Python NOC Automation
      ```
 4. **Run the Automated Report Generator:**
    ```powershell
-   # Rapid lab verification (last 6 hours, 4 slices)
-   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode lab --hours 6 --out-dir .\reports
+   # Basic technical report (last 6 hours, 4 slices)
+   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode lab --report-type basic --hours 6 --out-dir .\reports
 
-   # Enterprise monthly report (4 weekly breakdowns) + Concept A dedicated template dashboard + incident notes
-   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --month 2026-12 --dashboard-uid noc-report-template --incident-notes "Routine VRRP failover check passed; 0 ISP outages." --out-dir .\reports
+   # Executive Management Report (ITIL 4 / ISO 20000-1 / ISO 27001 / NIST SP 800-61, SLA 99.95%)
+   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --report-type executive --month 2026-12 --dashboard-uid noc-report-template --incident-notes "Routine VRRP failover check passed; 0 ISP outages." --out-dir .\reports
    ```
-   - Outputs both `reports/noc_report_<mode>.html` and `reports/noc_report_<mode>.pdf`.
+   - Outputs `reports/noc_report_<mode>.pdf` (`basic`) or `reports/noc_report_executive_<mode>.pdf` (`executive`).
 5. **Automate Scheduling & Telegram PDF Delivery with n8n (Concept C):**
    - Import [`configs/noc/n8n-noc-monthly-reporter.json`](../configs/noc/n8n-noc-monthly-reporter.json) into n8n (`http://127.0.0.1:5679`).
    - Attach your Telegram Bot credential & Chat ID on the `Send PDF to NOC Telegram` node and mount `scripts/` + `GRAFANA_TOKEN` into the runner environment.
@@ -90,5 +90,7 @@ Before relying on automation, NOC engineers can extract and verify every metric 
 | **TLS & Network Isolation** | `http://127.0.0.1:3001` | Run reporter inside the **OOB Management VLAN** targeting **HTTPS (`https://grafana.internal`)** with strict CA certificate verification |
 
 ## Verification Evidence
-- **Live-Generated 5-Page Lab Report PDF (Verified via Grafana Proxy API):**
+- **Live-Generated 5-Page Basic NOC Report PDF (Verified via Grafana Proxy API):**
   [`evidence/reports/sentinel-ha-noc-sample-report.pdf`](../evidence/reports/sentinel-ha-noc-sample-report.pdf)
+- **Live-Generated 9-Page Executive Management Report PDF (ITIL 4 · ISO/IEC 20000-1 · ISO/IEC 27001:2022 · NIST SP 800-61, SLA 99.95%):**
+  [`evidence/reports/sentinel-ha-noc-executive-sample.pdf`](../evidence/reports/sentinel-ha-noc-executive-sample.pdf)

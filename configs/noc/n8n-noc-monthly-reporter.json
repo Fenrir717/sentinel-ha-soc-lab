@@ -25,6 +25,17 @@
         "formFields": {
           "values": [
             {
+              "fieldLabel": "Report Format",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "executive" },
+                  { "option": "basic" }
+                ]
+              },
+              "requiredField": true
+            },
+            {
               "fieldLabel": "Report Mode",
               "fieldType": "dropdown",
               "fieldOptions": {
@@ -59,7 +70,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst now = new Date();\nconst prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);\nconst defaultMonth = prevMonthDate.toISOString().slice(0, 7);\n\nconst mode = item['Report Mode'] || 'monthly';\nconst month = (item['Target Month (YYYY-MM)'] || defaultMonth).replace(/[^0-9-]/g, '');\nconst dashUid = (item['Grafana Dashboard UID'] || 'noc-report-template').replace(/[^a-zA-Z0-9_-]/g, '');\nconst rawNotes = String(item['Incident & Maintenance Notes'] || 'Tidak ada insiden kritikal selama periode pelaporan.');\nconst safeNotes = rawNotes.replace(/[\"`$\\\\]/g, '').replace(/\\r?\\n/g, ' | ');\n\nreturn [{\n  json: {\n    mode,\n    month,\n    dashUid,\n    safeNotes,\n    pdfPath: `/tmp/noc-reports/noc_report_${mode}.pdf`\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst now = new Date();\nconst prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);\nconst defaultMonth = prevMonthDate.toISOString().slice(0, 7);\n\nconst reportType = item['Report Format'] || 'executive';\nconst mode = item['Report Mode'] || 'monthly';\nconst month = (item['Target Month (YYYY-MM)'] || defaultMonth).replace(/[^0-9-]/g, '');\nconst dashUid = (item['Grafana Dashboard UID'] || 'noc-report-template').replace(/[^a-zA-Z0-9_-]/g, '');\nconst rawNotes = String(item['Incident & Maintenance Notes'] || 'Tidak ada insiden kritikal selama periode pelaporan.');\nconst safeNotes = rawNotes.replace(/[\"`$\\\\]/g, '').replace(/\\r?\\n/g, ' | ');\nconst prefix = reportType === 'executive' ? 'noc_report_executive' : 'noc_report';\n\nreturn [{\n  json: {\n    reportType,\n    mode,\n    month,\n    dashUid,\n    safeNotes,\n    pdfPath: `/tmp/noc-reports/${prefix}_${mode}.pdf`\n  }\n}];"
       },
       "id": "code-prepare-args",
       "name": "Prepare Safe CLI Parameters",
@@ -69,7 +80,7 @@
     },
     {
       "parameters": {
-        "command": "=python3 /opt/noc-reporter/noc_report_generator.py --grafana-url http://noc-grafana:3000 --mode {{ $json.mode }} --month {{ $json.month }} --hours 6 --dashboard-uid {{ $json.dashUid }} --incident-notes \"{{ $json.safeNotes }}\" --out-dir /tmp/noc-reports"
+        "command": "=python3 /opt/noc-reporter/noc_report_generator.py --grafana-url http://noc-grafana:3000 --mode {{ $json.mode }} --report-type {{ $json.reportType }} --month {{ $json.month }} --hours 6 --dashboard-uid {{ $json.dashUid }} --incident-notes \"{{ $json.safeNotes }}\" --out-dir /tmp/noc-reports"
       },
       "id": "exec-python-reporter",
       "name": "Run Python NOC Report Generator",

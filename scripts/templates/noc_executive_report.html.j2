@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ meta.title }}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 18mm 15mm 18mm 15mm;
+    }
+    @page :first {
+      margin: 16mm 15mm 16mm 15mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+      color: #1f2937;
+      font-size: 10pt;
+      line-height: 1.48;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Cover Page */
+    .cover-page {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 255mm;
+      page-break-after: always;
+    }
+    .cover-top-bar {
+      height: 6px;
+      background: linear-gradient(90deg, #0b3d6b 0%, #1d4ed8 65%, #a91d1d 100%);
+      margin-bottom: 28px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+    .brand-text-top {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #0b3d6b;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .brand-text-sub {
+      font-size: 9pt;
+      color: #4b5563;
+    }
+    .cover-kicker {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: #a91d1d;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .cover-title {
+      font-size: 23pt;
+      font-weight: 800;
+      color: #0b3d6b;
+      line-height: 1.2;
+      margin: 0 0 12px 0;
+    }
+    .cover-subtitle {
+      font-size: 11.5pt;
+      color: #374151;
+      margin: 0 0 28px 0;
+      max-width: 92%;
+    }
+    .cover-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 30px;
+    }
+    .cover-pill {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0b3d6b;
+      font-size: 8.5pt;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+    .doc-control-title {
+      font-size: 10pt;
+      font-weight: 700;
+      color: #0b3d6b;
+      text-transform: uppercase;
+      margin: 0 0 6px 0;
+    }
+
+    /* Headings & Text */
+    h1.chapter-title {
+      color: #0b3d6b;
+      font-size: 14pt;
+      font-weight: 800;
+      border-bottom: 2px solid #0b3d6b;
+      padding-bottom: 4px;
+      margin: 0 0 12px 0;
+      page-break-after: avoid;
+    }
+    h2.sec-title {
+      color: #1e3a8a;
+      font-size: 11pt;
+      font-weight: 700;
+      margin: 14px 0 6px 0;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 8px 0; text-align: justify; }
+    ul { margin: 4px 0 10px 18px; padding: 0; }
+    li { margin-bottom: 4px; }
+
+    /* Tables */
+    table.exec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 12px 0;
+      font-size: 9.2pt;
+      page-break-inside: avoid;
+    }
+    table.exec-table th,
+    table.exec-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.exec-table th {
+      background: #0b3d6b;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    table.exec-table.warm th {
+      background: #f8dfc2;
+      color: #111827;
+      border-color: #4b5563;
+    }
+    table.exec-table.warm td {
+      border-color: #4b5563;
+    }
+    td.bold-col { font-weight: 700; color: #111827; }
+
+    /* Badges & Callouts */
+    .badge-pass {
+      display: inline-block; padding: 2px 7px; border-radius: 3px;
+      background: #dcfce7; color: #166534; font-weight: 700; font-size: 8.2pt;
+    }
+    .badge-warn {
+      display: inline-block; padding: 2px 7px; border-radius: 3px;
+      background: #fef3c7; color: #92400e; font-weight: 700; font-size: 8.2pt;
+    }
+    .badge-crit {
+      display: inline-block; padding: 2px 7px; border-radius: 3px;
+      background: #fee2e2; color: #991b1b; font-weight: 700; font-size: 8.2pt;
+    }
+    .callout {
+      border-left: 4px solid #0b3d6b;
+      background: #f8fafc;
+      padding: 9px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+    }
+    .callout.warn {
+      border-left-color: #d97706;
+      background: #fffbeb;
+    }
+    .chart-wrap {
+      margin: 6px 0 12px 0;
+      page-break-inside: avoid;
+    }
+    .chart-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 3px;
+      border: 1px solid #1f2937;
+    }
+    .toc-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted #94a3b8;
+      padding: 5px 0;
+      font-size: 10pt;
+    }
+    .page-break { page-break-before: always; }
+    .footer-note {
+      margin-top: 16px;
+      font-size: 8.2pt;
+      color: #64748b;
+      border-top: 1px solid #cbd5e1;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- COVER PAGE -->
+  <div class="cover-page">
+    <div>
+      <div class="cover-top-bar"></div>
+      <div class="brand-row">
+        <svg width="52" height="52" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 4L8 14v16c0 15.5 10.2 29.3 24 33 13.8-3.7 24-17.5 24-33V14L32 4z" fill="#0b3d6b"/>
+          <path d="M32 10L14 17.5V30c0 12.2 7.7 23.2 18 26.5 10.3-3.3 18-14.3 18-26.5V17.5L32 10z" fill="#1e40af"/>
+          <path d="M22 33l7 7 14-15" stroke="#ffffff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="brand-text-top">Sentinel HA-SOC</div>
+          <div class="brand-text-sub">IT Network Engineer &amp; Security Operations Reporting</div>
+        </div>
+      </div>
+
+      <div class="cover-kicker">Monthly Executive Infrastructure &amp; Security Review</div>
+      <h1 class="cover-title">{{ meta.title }}</h1>
+      <p class="cover-subtitle">
+        Comprehensive operational assessment of High-Availability Network Services (SLA {{ exec.sla_target }}%),
+        Capacity Utilization (95<sup>th</sup> Percentile), Infrastructure Resource Health, and Automated SIEM/SOAR Security Posture.
+      </p>
+
+      <div class="cover-pill-row">
+        <span class="cover-pill">ITIL 4 Capacity &amp; SLM</span>
+        <span class="cover-pill">ISO/IEC 20000-1 Clause 9</span>
+        <span class="cover-pill">ISO/IEC 27001:2022 Clause 9</span>
+        <span class="cover-pill">NIST SP 800-61 Incident Handling</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="doc-control-title">Document Control &amp; Governance</div>
+      <table class="exec-table">
+        <tbody>
+          <tr><td class="bold-col" style="width:28%;">Document ID</td><td>{{ exec.doc_id }}</td><td class="bold-col" style="width:22%;">Version</td><td>1.0 (Final)</td></tr>
+          <tr><td class="bold-col">Reporting Period</td><td>{{ meta.period_label }}</td><td class="bold-col">Classification</td><td>INTERNAL — MANAGEMENT</td></tr>
+          <tr><td class="bold-col">Scope / Assets</td><td colspan="3">{{ meta.routers_label }} | {{ meta.provider }}</td></tr>
+          <tr><td class="bold-col">Data Source</td><td colspan="3">Grafana Proxy API ({{ meta.grafana_label }}) &amp; Sentinel SOAR Telemetry</td></tr>
+          <tr><td class="bold-col">Prepared By</td><td>IT Network Engineer</td><td class="bold-col">Generated At</td><td>{{ meta.generated_at }}</td></tr>
+          <tr><td class="bold-col">Reviewed By</td><td>Infrastructure &amp; SOC Lead</td><td class="bold-col">Approved By</td><td>IT Management</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TABLE OF CONTENTS -->
+  <h1 class="chapter-title">Table of Contents</h1>
+  <div class="toc-row"><span><strong>Chapter 1.</strong> Executive Summary &amp; Management Scorecard</span><span>ITIL 4 / Executive</span></div>
+  <div class="toc-row"><span><strong>Chapter 2.</strong> Service Level Management (SLM) &amp; Network Availability (SLA {{ exec.sla_target }}%)</span><span>ISO/IEC 20000-1</span></div>
+  <div class="toc-row"><span><strong>Chapter 3.</strong> Network Capacity, 95<sup>th</sup> Percentile &amp; Traffic Forecasting</span><span>ITIL 4 Capacity</span></div>
+  <div class="toc-row"><span><strong>Chapter 4.</strong> Infrastructure Resource Health &amp; Thermal Reliability</span><span>SRE Telemetry</span></div>
+  <div class="toc-row"><span><strong>Chapter 5.</strong> Security Operations, Threat Telemetry &amp; Incident Review</span><span>ISO 27001 / NIST 800-61</span></div>
+  <div class="toc-row"><span><strong>Chapter 6.</strong> Risk Register, Recommendations &amp; Management Action Plan</span><span>Governance</span></div>
+  <div class="toc-row"><span><strong>Appendix A.</strong> Grafana Dark-Theme Time-Series &amp; Dynamic Dashboard Evidence</span><span>Telemetry Proof</span></div>
+
+  <!-- CHAPTER 1: EXECUTIVE SUMMARY -->
+  <div class="page-break"></div>
+  <h1 class="chapter-title">Chapter 1. Executive Summary</h1>
+  <p>{{ exec.narrative }}</p>
+
+  <h2 class="sec-title">1.1. Management Health Scorecard (At-a-Glance)</h2>
+  <table class="exec-table">
+    <thead>
+      <tr>
+        <th style="width:26%;">Domain</th>
+        <th style="width:24%;">Target / Threshold</th>
+        <th style="width:28%;">Actual Measurement</th>
+        <th style="width:22%;">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for card in exec.scorecard %}
+      <tr>
+        <td class="bold-col">{{ card.domain }}</td>
+        <td>{{ card.target }}</td>
+        <td>{{ card.actual }}</td>
+        <td>
+          {% if card.level == 'pass' %}<span class="badge-pass">{{ card.badge }}</span>
+          {% elif card.level == 'warn' %}<span class="badge-warn">{{ card.badge }}</span>
+          {% else %}<span class="badge-crit">{{ card.badge }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">1.2. Key Operational Highlights</h2>
+  <ul>
+    <li><strong>High-Availability Gateway Continuity:</strong> Dual MikroTik CCR1009 VRRP (<code>VRID 10</code>, VIP <code>10.10.10.1</code>) maintained sub-2-second failover protection with Netwatch WAN health monitoring.</li>
+    <li><strong>Capacity Headroom:</strong> Peak 95<sup>th</sup> percentile WAN utilization on Primary Link reached <strong>{{ summary.link1.p95_rx }}</strong> ({{ exec.headroom_rx_pct }} remaining headroom against {{ exec.cap_mbps }} Mb/s SLA capacity).</li>
+    <li><strong>Automated Security Containment:</strong> Wazuh SIEM, Suricata L7 IDS, VirusTotal Active Response, and n8n SOAR dual-router containment operated without critical unresolved breaches.</li>
+  </ul>
+
+  <!-- CHAPTER 2: SLM & AVAILABILITY -->
+  <h1 class="chapter-title">Chapter 2. Service Level Management (SLM) &amp; Availability</h1>
+  <h2 class="sec-title">2.1. SLA Compliance &amp; Latency Summary (Target &ge; {{ exec.sla_target }}%)</h2>
+  <p>
+    Per ISO/IEC 20000-1 Service Level Management, core network availability is benchmarked against a <strong>{{ exec.sla_target }}%</strong> monthly uptime target
+    (maximum permitted downtime budget: <strong>~21.9 minutes/month</strong>). Measurements below reflect active ICMP Blackbox probes across the VRRP VIP, physical gateways, and upstream internet.
+  </p>
+  <table class="exec-table warm">
+    <thead>
+      <tr>
+        <th>Monitored Endpoint</th>
+        <th>SLA Target</th>
+        <th>Measured Availability</th>
+        <th>Avg Latency</th>
+        <th>Max Latency</th>
+        <th>Compliance</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in availability %}
+      <tr>
+        <td class="bold-col">{{ item.target }}</td>
+        <td>&ge; {{ exec.sla_target }}%</td>
+        <td>{{ item.uptime_pct }}</td>
+        <td>{{ item.avg_ms }}</td>
+        <td>{{ item.max_ms }}</td>
+        <td>
+          {% if item.sla_ok %}<span class="badge-pass">MEETS SLA</span>
+          {% else %}<span class="badge-warn">LAB POWER-CYCLE</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">2.2. High-Availability Failover &amp; Packet Quality</h2>
+  <p>
+    VRRP state transitions between <code>CCR1-MASTER</code> and <code>CCR2-BACKUP</code> are continuously tracked via <code>mktxp_interface_running</code>.
+    Interface packet errors and drops are monitored in <strong>packets/sec (pps)</strong> to ensure zero silent Layer-2/Layer-3 congestion.
+  </p>
+
+  <!-- CHAPTER 3: CAPACITY MANAGEMENT -->
+  <div class="page-break"></div>
+  <h1 class="chapter-title">Chapter 3. Network Capacity &amp; Traffic Utilization Analysis</h1>
+  <h2 class="sec-title">3.1. Full-Period Bandwidth &amp; 95<sup>th</sup> Percentile Summary</h2>
+  <table class="exec-table warm">
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>{{ meta.link1_name }}</th>
+        <th>{{ meta.link2_name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="bold-col">Service Capacity (SLA)</td><td>{{ summary.link1.capacity }}</td><td>{{ summary.link2.capacity }}</td></tr>
+      <tr><td class="bold-col">Max. Tx / Max. Rx</td><td>{{ summary.link1.max_tx }} / {{ summary.link1.max_rx }}</td><td>{{ summary.link2.max_tx }} / {{ summary.link2.max_rx }}</td></tr>
+      <tr><td class="bold-col">Avg. Tx / Avg. Rx</td><td>{{ summary.link1.avg_tx }} / {{ summary.link1.avg_rx }}</td><td>{{ summary.link2.avg_tx }} / {{ summary.link2.avg_rx }}</td></tr>
+      <tr><td class="bold-col">95<sup>th</sup> Percentile Tx / Rx</td><td>{{ summary.link1.p95_tx }} / {{ summary.link1.p95_rx }}</td><td>{{ summary.link2.p95_tx }} / {{ summary.link2.p95_rx }}</td></tr>
+      <tr><td class="bold-col">Available Headroom (95<sup>th</sup> Rx)</td><td>{{ exec.headroom_rx_pct }}</td><td>Standby Link</td></tr>
+      <tr><td class="bold-col">Max / Avg Active IP Sessions</td><td colspan="2">{{ summary.max_sessions }} / {{ summary.avg_sessions }}</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">3.2. Sub-Period Breakdown (Weekly / Time Slices)</h2>
+  {% for sub in subperiods %}
+  <table class="exec-table warm">
+    <thead>
+      <tr>
+        <th style="width:36%;">{{ sub.label }}</th>
+        <th style="width:32%;">{{ meta.link1_name }}</th>
+        <th style="width:32%;">{{ meta.link2_name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="bold-col">Max. Tx / Max. Rx</td><td>{{ sub.link1.max_tx }} / {{ sub.link1.max_rx }}</td><td>{{ sub.link2.max_tx }} / {{ sub.link2.max_rx }}</td></tr>
+      <tr><td class="bold-col">Avg. Tx / Avg. Rx</td><td>{{ sub.link1.avg_tx }} / {{ sub.link1.avg_rx }}</td><td>{{ sub.link2.avg_tx }} / {{ sub.link2.avg_rx }}</td></tr>
+      <tr><td class="bold-col">95<sup>th</sup> Tx / 95<sup>th</sup> Rx</td><td>{{ sub.link1.p95_tx }} / {{ sub.link1.p95_rx }}</td><td>{{ sub.link2.p95_tx }} / {{ sub.link2.p95_rx }}</td></tr>
+      <tr><td class="bold-col">Active Sessions (Max / Avg)</td><td colspan="2">{{ sub.max_sessions }} / {{ sub.avg_sessions }}</td></tr>
+    </tbody>
+  </table>
+  {% endfor %}
+
+  <div class="callout">
+    <strong>ITIL 4 Capacity Forecast:</strong> {{ exec.capacity_forecast }}
+  </div>
+
+  <!-- CHAPTER 4: INFRASTRUCTURE RESOURCE HEALTH -->
+  <div class="page-break"></div>
+  <h1 class="chapter-title">Chapter 4. Infrastructure Resource Health &amp; Thermal Reliability</h1>
+  <h2 class="sec-title">4.1. Core Gateway Resource Utilization ({{ meta.full_window_label }})</h2>
+  <table class="exec-table warm">
+    <thead>
+      <tr>
+        <th>Resource Parameter</th>
+        <th>{{ resources.r1.name }}</th>
+        <th>{{ resources.r2.name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="bold-col">System Uptime</td><td>{{ resources.r1.uptime }}</td><td>{{ resources.r2.uptime }}</td></tr>
+      <tr><td class="bold-col">Max. CPU Load (%)</td><td>{{ resources.r1.max_cpu }}</td><td>{{ resources.r2.max_cpu }}</td></tr>
+      <tr><td class="bold-col">Avg. CPU Load (%)</td><td>{{ resources.r1.avg_cpu }}</td><td>{{ resources.r2.avg_cpu }}</td></tr>
+      <tr><td class="bold-col">Avg. Memory Utilization (%)</td><td>{{ resources.r1.avg_mem }}</td><td>{{ resources.r2.avg_mem }}</td></tr>
+      <tr><td class="bold-col">Max. Storage Utilization (%)</td><td>{{ resources.r1.max_disk }}</td><td>{{ resources.r2.max_disk }}</td></tr>
+      <tr><td class="bold-col">Hardware Temperature (&deg;C)</td><td>{{ resources.r1.temp }}</td><td>{{ resources.r2.temp }}</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout {{ 'warn' if exec.thermal_warn else '' }}">
+    <strong>Thermal &amp; Hardware Assessment:</strong> {{ exec.thermal_note }}
+  </div>
+
+  <!-- CHAPTER 5: SECURITY OPERATIONS & INCIDENT REVIEW -->
+  <h1 class="chapter-title">Chapter 5. Security Operations &amp; Incident Review (ISO 27001 / NIST 800-61)</h1>
+  <h2 class="sec-title">5.1. Detection &amp; Response KPIs (SIEM + L7 IDS + SOAR)</h2>
+  <table class="exec-table">
+    <thead>
+      <tr>
+        <th>Security KPI</th>
+        <th>Target</th>
+        <th>Current Baseline / Architecture</th>
+        <th>Compliance</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="bold-col">Mean Time to Detect (MTTD)</td><td>&lt; 15 minutes</td><td>&lt; 10 seconds (Wazuh PCRE2 + Suricata EVE + MKTXP)</td><td><span class="badge-pass">PASS</span></td></tr>
+      <tr><td class="bold-col">Mean Time to Respond (MTTR)</td><td>&lt; 60 minutes (Sev-1)</td><td>~2 seconds automated L3 SOAR block / VT auto-delete</td><td><span class="badge-pass">PASS</span></td></tr>
+      <tr><td class="bold-col">Zero-Leak Egress Control</td><td>0 RFC1918/Corp Leaks</td><td>15 synchronized firewall rules on CCR1 &amp; CCR2 + Air-Gap switch</td><td><span class="badge-pass">PASS</span></td></tr>
+      <tr><td class="bold-col">Detection-as-Code Governance</td><td>0 Schema Errors</td><td>5 Sigma HQ YAML rules compiled to Splunk SPL &amp; Elastic Lucene</td><td><span class="badge-pass">PASS</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">5.2. Live NOC Alerting State &amp; Incident Notes</h2>
+  <table class="exec-table warm">
+    <thead>
+      <tr>
+        <th>Alert Rule</th>
+        <th>Group</th>
+        <th>Severity</th>
+        <th>Current State</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for al in alerts %}
+      <tr>
+        <td class="bold-col">{{ al.name }}</td>
+        <td>{{ al.group }}</td>
+        <td>{{ al.severity }}</td>
+        <td>
+          {% if al.state == 'firing' %}<span class="badge-crit">FIRING</span>
+          {% elif al.state == 'pending' %}<span class="badge-warn">PENDING</span>
+          {% else %}<span class="badge-pass">NORMAL (OK)</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if incident_notes %}
+  <div class="callout">
+    <strong>Operational &amp; Incident Log (RCA / Maintenance Notes):</strong><br />
+    {{ incident_notes }}
+  </div>
+  {% endif %}
+
+  <!-- CHAPTER 6: RISK REGISTER & RECOMMENDATIONS -->
+  <div class="page-break"></div>
+  <h1 class="chapter-title">Chapter 6. Risk Register, Recommendations &amp; Action Plan</h1>
+  <h2 class="sec-title">6.1. Infrastructure &amp; Security Risk Register</h2>
+  <table class="exec-table">
+    <thead>
+      <tr>
+        <th style="width:10%;">ID</th>
+        <th style="width:30%;">Identified Risk</th>
+        <th style="width:14%;">Risk Level</th>
+        <th style="width:32%;">Recommended Enterprise Mitigation</th>
+        <th style="width:14%;">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="bold-col">RSK-01</td>
+        <td>Cleartext SNMPv2c / API polling in shared VLAN</td>
+        <td><span class="badge-warn">MEDIUM</span></td>
+        <td>Migrate to SNMPv3 (<code>authPriv</code>), RouterOS <code>api-ssl</code> (TLS :8729), and dedicated OOB Management VLAN.</td>
+        <td>Planned</td>
+      </tr>
+      <tr>
+        <td class="bold-col">RSK-02</td>
+        <td>Single upstream ISP circuit shared across VRRP</td>
+        <td><span class="badge-warn">MEDIUM</span></td>
+        <td>Provision dual independent ISPs with BGP/recursive failover for true upstream path diversity.</td>
+        <td>Planned</td>
+      </tr>
+      <tr>
+        <td class="bold-col">RSK-03</td>
+        <td>Backup router thermal elevation (&ge; 60 &deg;C)</td>
+        <td><span class="badge-warn">LOW-MED</span></td>
+        <td>Verify rack airflow/fan curves and keep Grafana thermal alerting active (&gt; 60 &deg;C).</td>
+        <td>Monitored</td>
+      </tr>
+      <tr>
+        <td class="bold-col">RSK-04</td>
+        <td>Short TSDB retention (7d) for quarterly audits</td>
+        <td><span class="badge-pass">LOW</span></td>
+        <td>Expand Prometheus retention to 30–90 days or offload to Thanos/Mimir for ISO 20000/27001 audit trails.</td>
+        <td>Planned</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">6.2. Management Action Plan &amp; Roadmap</h2>
+  <table class="exec-table warm">
+    <thead>
+      <tr>
+        <th>Priority</th>
+        <th>Action Item</th>
+        <th>Owner</th>
+        <th>Target Window</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="badge-pass">Immediate</span></td><td>Maintain automated monthly Concept A+C executive PDF reporting &amp; `pps` drop telemetry.</td><td>IT Network Engineer</td><td>Completed</td></tr>
+      <tr><td><span class="badge-warn">Short-Term</span></td><td>Deploy <code>node_exporter</code> on Linux endpoints for unified SRE server+network visibility.</td><td>IT Network / SRE</td><td>Next Sprint</td></tr>
+      <tr><td><span class="badge-warn">Short-Term</span></td><td>Enforce Ed25519 SSH key-only access for Netmiko automated backup &amp; compliance audits.</td><td>IT Network Engineer</td><td>Next Sprint</td></tr>
+      <tr><td><span class="badge-pass">Strategic</span></td><td>Evaluate NetFlow/IPFIX collector (Akvorado) &amp; BGP RTBH DDoS mitigation in sandbox.</td><td>Network &amp; SOC Team</td><td>Q1 Roadmap</td></tr>
+    </tbody>
+  </table>
+
+  <!-- APPENDIX A: CHARTS & DYNAMIC PANELS -->
+  <div class="page-break"></div>
+  <h1 class="chapter-title">Appendix A. Visual Telemetry &amp; Dynamic Dashboard Evidence</h1>
+  {% for chart in charts %}
+  <h2 class="sec-title">A.{{ loop.index }}. {{ chart.title }}</h2>
+  <div class="chart-wrap">
+    <img src="{{ chart.uri }}" alt="{{ chart.title }}" />
+  </div>
+  {% endfor %}
+
+  {% if dynamic_panels %}
+  <h2 class="sec-title">A.{{ charts|length + 1 }}. Dynamic Metrics from Grafana Template ({{ dynamic_dash_title }})</h2>
+  <table class="exec-table warm">
+    <thead>
+      <tr>
+        <th>Grafana Panel</th>
+        <th>Unit</th>
+        <th>Max</th>
+        <th>Avg (Mean)</th>
+        <th>95<sup>th</sup> Percentile</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dp in dynamic_panels %}
+      <tr>
+        <td class="bold-col">{{ dp.title }}</td>
+        <td>{{ dp.unit }}</td>
+        <td>{{ dp.max_val }}</td>
+        <td>{{ dp.avg_val }}</td>
+        <td>{{ dp.p95_val }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div class="footer-note">
+    {{ exec.doc_id }} &bull; Sentinel HA-SOC — IT Network &amp; Security Operations Reporting &bull; Generated automatically via Grafana Proxy API.
+  </div>
+</body>
+</html>

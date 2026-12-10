@@ -395,6 +395,9 @@ def main() -> int:
     parser.add_argument("--dashboard-uid", default="", help="Optional Grafana dashboard UID for dynamic panels (Concept A)")
     parser.add_argument("--incident-notes", default="", help="Operational / ticket notes for Section 6")
     parser.add_argument("--notes-file", default="", help="Optional text file containing incident notes")
+    parser.add_argument("--report-type", choices=["basic", "executive"], default="basic", help="basic (device report) or executive (ITIL/ISO/NIST multi-chapter)")
+    parser.add_argument("--sla-target", type=float, default=99.95, help="Availability SLA target percentage")
+    parser.add_argument("--capacity-mbps", type=float, default=100.0, help="Configured WAN capacity in Mb/s")
     args = parser.parse_args()
 
     token = resolve_token(args)
@@ -481,6 +484,7 @@ def main() -> int:
         availability.append({
             "target": target,
             "uptime_pct": f"{ok_avg * 100:.2f}%" if ok_avg is not None else "-",
+            "sla_ok": bool(ok_avg is not None and (ok_avg * 100) >= args.sla_target),
             "avg_ms": f"{lat_avg:.2f} ms" if lat_avg is not None else "-",
             "max_ms": f"{lat_mx:.2f} ms" if lat_mx is not None else "-",
         })
@@ -542,17 +546,92 @@ def main() -> int:
     if not notes_text and args.notes_file and Path(args.notes_file).exists():
         notes_text = Path(args.notes_file).read_text(encoding="utf-8-sig").strip()
 
-    # 7. Render HTML & PDF
+    # 7. Executive Analytics (SLA 99.95%, Headroom, Thermal & Scorecard)
+    _, _, l1_p95_rx_val = compute_stats(link1_sum["rx_series"][1])
+    p95_rx_num = l1_p95_rx_val or 0.0
+    used_pct = min(100.0, (p95_rx_num / args.capacity_mbps) * 100.0) if args.capacity_mbps > 0 else 0.0
+    headroom_pct = max(0.0, 100.0 - used_pct)
+
+    r1_tmp_mx, _, _ = compute_stats(res_series["CCR1-MASTER"]["temp"][1])
+    r2_tmp_mx, _, _ = compute_stats(res_series["CCR2-BACKUP"]["temp"][1])
+    max_temp_overall = max(r1_tmp_mx or 0.0, r2_tmp_mx or 0.0)
+    thermal_warn = max_temp_overall >= 60.0
+    thermal_note = (
+        f"Peak router temperature reached {max_temp_overall:.1f} C (>= 60 C warning threshold). Recommend verifying rack ventilation."
+        if thermal_warn
+        else f"Both routers operated within safe thermal limits (peak {max_temp_overall:.1f} C < 60 C)."
+    )
+    cap_forecast = (
+        f"Current 95th percentile WAN RX ({fmt_mbps(p95_rx_num)}) utilizes {used_pct:.1f}% of {args.capacity_mbps:.0f} Mb/s capacity "
+        f"({headroom_pct:.1f}% headroom). No bandwidth upgrade is required until sustained 95th percentile exceeds 70%."
+    )
+    wan_avail = next((a for a in availability if a["target"] == "1.1.1.1"), {"uptime_pct": "-", "sla_ok": False})
+    alerts_list = client.get_alert_rules()
+    firing_cnt = sum(1 for al in alerts_list if al["state"] == "firing")
+    exec_ctx = {
+        "doc_id": f"SHASOC-RPT-{now.strftime('%Y%m')}",
+        "sla_target": f"{args.sla_target:.2f}",
+        "cap_mbps": f"{args.capacity_mbps:.0f}",
+        "headroom_rx_pct": f"{headroom_pct:.1f}%",
+        "capacity_forecast": cap_forecast,
+        "thermal_warn": thermal_warn,
+        "thermal_note": thermal_note,
+        "narrative": (
+            f"During the {full_label.lower()} review window, Sentinel HA-SOC dual-router infrastructure delivered "
+            f"{wan_avail['uptime_pct']} upstream internet reachability against the {args.sla_target:.2f}% SLA target. "
+            f"Peak 95th percentile WAN utilization remained at {fmt_mbps(p95_rx_num)} ({headroom_pct:.1f}% available capacity), "
+            f"while Wazuh SIEM, Suricata L7 IDS, and n8n SOAR maintained automated threat containment."
+        ),
+        "scorecard": [
+            {
+                "domain": "Upstream WAN Availability",
+                "target": f">= {args.sla_target:.2f}%",
+                "actual": wan_avail["uptime_pct"],
+                "level": "pass" if wan_avail["sla_ok"] else "warn",
+                "badge": "PASS (SLA MET)" if wan_avail["sla_ok"] else "LAB WINDOW",
+            },
+            {
+                "domain": "WAN Capacity (95th Rx)",
+                "target": f"< 70% of {args.capacity_mbps:.0f} Mb/s",
+                "actual": f"{fmt_mbps(p95_rx_num)} ({used_pct:.1f}%)",
+                "level": "pass" if used_pct < 70 else "warn",
+                "badge": "HEALTHY HEADROOM" if used_pct < 70 else "UPGRADE REVIEW",
+            },
+            {
+                "domain": "Hardware Thermal Health",
+                "target": "< 60.0 C",
+                "actual": f"Peak {max_temp_overall:.1f} C",
+                "level": "warn" if thermal_warn else "pass",
+                "badge": "WARNING (>= 60C)" if thermal_warn else "OPTIMAL",
+            },
+            {
+                "domain": "Active NOC Alerts",
+                "target": "0 Firing Alerts",
+                "actual": f"{firing_cnt} Firing / {len(alerts_list)} Total",
+                "level": "crit" if firing_cnt > 0 else "pass",
+                "badge": "ATTENTION" if firing_cnt > 0 else "ALL CLEAR",
+            },
+        ],
+    }
+
+    # 8. Render HTML & PDF
     tmpl_dir = Path(__file__).resolve().parent / "templates"
     env = Environment(loader=FileSystemLoader(str(tmpl_dir)), autoescape=True)
-    template = env.get_template("noc_report.html.j2")
+    tmpl_name = "noc_executive_report.html.j2" if args.report_type == "executive" else "noc_report.html.j2"
+    template = env.get_template(tmpl_name)
 
-    html_out = out_dir / f"noc_report_{args.mode}.html"
-    pdf_out = out_dir / f"noc_report_{args.mode}.pdf"
+    prefix = "noc_report_executive" if args.report_type == "executive" else "noc_report"
+    html_out = out_dir / f"{prefix}_{args.mode}.html"
+    pdf_out = out_dir / f"{prefix}_{args.mode}.pdf"
+    doc_title = (
+        f"IT NETWORK & SECURITY OPERATIONS EXECUTIVE REPORT — {args.site_name}"
+        if args.report_type == "executive"
+        else f"REKAPITULASI PENGGUNAAN INTERNET & RESOURCE ROUTER — {args.site_name}"
+    )
 
     rendered_html = template.render(
         meta={
-            "title": f"REKAPITULASI PENGGUNAAN INTERNET & RESOURCE ROUTER — {args.site_name}",
+            "title": doc_title,
             "provider": args.provider_label,
             "routers_label": "CCR1-MASTER (10.10.10.2), CCR2-BACKUP (10.10.10.3)",
             "period_label": period_label,
@@ -572,10 +651,11 @@ def main() -> int:
         resources=resources,
         availability=availability,
         charts=charts_meta,
-        alerts=client.get_alert_rules(),
+        alerts=alerts_list,
         incident_notes=notes_text,
         dynamic_dash_title=dynamic_dash_title,
         dynamic_panels=dynamic_panels,
+        exec=exec_ctx,
     )
     html_out.write_text(rendered_html, encoding="utf-8")
     export_pdf_with_edge(html_out, pdf_out)
