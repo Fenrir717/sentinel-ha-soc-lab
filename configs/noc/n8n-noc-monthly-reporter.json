@@ -41,7 +41,7 @@
             },
             {
               "fieldLabel": "Grafana Dashboard UID",
-              "placeholder": "sentinel-ha-noc-ccr1009"
+              "placeholder": "noc-report-template"
             },
             {
               "fieldLabel": "Incident & Maintenance Notes",
@@ -59,7 +59,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst now = new Date();\nconst prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);\nconst defaultMonth = prevMonthDate.toISOString().slice(0, 7);\n\nconst mode = item['Report Mode'] || 'monthly';\nconst month = (item['Target Month (YYYY-MM)'] || defaultMonth).replace(/[^0-9-]/g, '');\nconst dashUid = (item['Grafana Dashboard UID'] || 'sentinel-ha-noc-ccr1009').replace(/[^a-zA-Z0-9_-]/g, '');\nconst rawNotes = String(item['Incident & Maintenance Notes'] || 'Tidak ada insiden kritikal selama periode pelaporan.');\nconst safeNotes = rawNotes.replace(/[\"`$\\\\]/g, '').replace(/\\r?\\n/g, ' | ');\n\nreturn [{\n  json: {\n    mode,\n    month,\n    dashUid,\n    safeNotes,\n    pdfPath: `/tmp/noc-reports/noc_report_${mode}.pdf`\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst now = new Date();\nconst prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);\nconst defaultMonth = prevMonthDate.toISOString().slice(0, 7);\n\nconst mode = item['Report Mode'] || 'monthly';\nconst month = (item['Target Month (YYYY-MM)'] || defaultMonth).replace(/[^0-9-]/g, '');\nconst dashUid = (item['Grafana Dashboard UID'] || 'noc-report-template').replace(/[^a-zA-Z0-9_-]/g, '');\nconst rawNotes = String(item['Incident & Maintenance Notes'] || 'Tidak ada insiden kritikal selama periode pelaporan.');\nconst safeNotes = rawNotes.replace(/[\"`$\\\\]/g, '').replace(/\\r?\\n/g, ' | ');\n\nreturn [{\n  json: {\n    mode,\n    month,\n    dashUid,\n    safeNotes,\n    pdfPath: `/tmp/noc-reports/noc_report_${mode}.pdf`\n  }\n}];"
       },
       "id": "code-prepare-args",
       "name": "Prepare Safe CLI Parameters",

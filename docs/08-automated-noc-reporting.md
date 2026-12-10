@@ -51,8 +51,8 @@ Replace manual dashboard screenshots with a reproducible **Python NOC Automation
    # Rapid lab verification (last 6 hours, 4 slices)
    python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode lab --hours 6 --out-dir .\reports
 
-   # Enterprise monthly report (4 weekly breakdowns) + Concept A dynamic dashboard panels + incident notes
-   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --month 2026-12 --dashboard-uid sentinel-ha-noc-ccr1009 --incident-notes "Routine VRRP failover check passed; 0 ISP outages." --out-dir .\reports
+   # Enterprise monthly report (4 weekly breakdowns) + Concept A dedicated template dashboard + incident notes
+   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --month 2026-12 --dashboard-uid noc-report-template --incident-notes "Routine VRRP failover check passed; 0 ISP outages." --out-dir .\reports
    ```
    - Outputs both `reports/noc_report_<mode>.html` and `reports/noc_report_<mode>.pdf`.
 5. **Automate Scheduling & Telegram PDF Delivery with n8n (Concept C):**
