@@ -412,13 +412,21 @@ def main() -> int:
         next_m = dt.datetime(year + (month // 12), (month % 12) + 1, 1)
         end_dt = min(now, next_m - dt.timedelta(seconds=1))
         step_sec = 300
-        full_label = f"1 Bulan ({start_dt.strftime('%d %b')} - {end_dt.strftime('%d %b %Y')})"
+        full_label = (
+            f"1-Month ({start_dt.strftime('%d %b')} - {end_dt.strftime('%d %b %Y')})"
+            if args.report_type == "executive"
+            else f"1 Bulan ({start_dt.strftime('%d %b')} - {end_dt.strftime('%d %b %Y')})"
+        )
         period_label = start_dt.strftime("%B %Y")
     else:
         end_dt = now
         start_dt = end_dt - dt.timedelta(hours=args.hours)
         step_sec = max(15, (args.hours * 3600) // 480)
-        full_label = f"{args.hours} Jam Terakhir"
+        full_label = (
+            f"Last {args.hours} Hours"
+            if args.report_type == "executive"
+            else f"{args.hours} Jam Terakhir"
+        )
         period_label = f"{start_dt.strftime('%d %b %Y %H:%M')} - {end_dt.strftime('%d %b %Y %H:%M')}"
 
     start_ts, end_ts = int(start_dt.timestamp()), int(end_dt.timestamp())
