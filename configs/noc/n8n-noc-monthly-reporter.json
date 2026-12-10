@@ -1,0 +1,132 @@
+{
+  "name": "Sentinel HA-NOC — Automated Monthly & On-Demand PDF Reporter",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 1 * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-monthly-noc",
+      "name": "Monthly Schedule (1st @ 08:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 220]
+    },
+    {
+      "parameters": {
+        "formTitle": "Sentinel HA-NOC — PDF Report Generator",
+        "formDescription": "Generate NOC traffic & router resource PDF directly from Grafana Dashboard metadata.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Report Mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "monthly" },
+                  { "option": "lab" }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Month (YYYY-MM)",
+              "placeholder": "2026-12"
+            },
+            {
+              "fieldLabel": "Grafana Dashboard UID",
+              "placeholder": "sentinel-ha-noc-ccr1009"
+            },
+            {
+              "fieldLabel": "Incident & Maintenance Notes",
+              "fieldType": "textarea",
+              "placeholder": "Contoh: VRRP failover test 2 detik; tidak ada outage ISP selama periode ini."
+            }
+          ]
+        }
+      },
+      "id": "form-noc-ondemand",
+      "name": "On-Demand NOC Report Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [220, 440]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst now = new Date();\nconst prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);\nconst defaultMonth = prevMonthDate.toISOString().slice(0, 7);\n\nconst mode = item['Report Mode'] || 'monthly';\nconst month = (item['Target Month (YYYY-MM)'] || defaultMonth).replace(/[^0-9-]/g, '');\nconst dashUid = (item['Grafana Dashboard UID'] || 'sentinel-ha-noc-ccr1009').replace(/[^a-zA-Z0-9_-]/g, '');\nconst rawNotes = String(item['Incident & Maintenance Notes'] || 'Tidak ada insiden kritikal selama periode pelaporan.');\nconst safeNotes = rawNotes.replace(/[\"`$\\\\]/g, '').replace(/\\r?\\n/g, ' | ');\n\nreturn [{\n  json: {\n    mode,\n    month,\n    dashUid,\n    safeNotes,\n    pdfPath: `/tmp/noc-reports/noc_report_${mode}.pdf`\n  }\n}];"
+      },
+      "id": "code-prepare-args",
+      "name": "Prepare Safe CLI Parameters",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 320]
+    },
+    {
+      "parameters": {
+        "command": "=python3 /opt/noc-reporter/noc_report_generator.py --grafana-url http://noc-grafana:3000 --mode {{ $json.mode }} --month {{ $json.month }} --hours 6 --dashboard-uid {{ $json.dashUid }} --incident-notes \"{{ $json.safeNotes }}\" --out-dir /tmp/noc-reports"
+      },
+      "id": "exec-python-reporter",
+      "name": "Run Python NOC Report Generator",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [720, 320]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Prepare Safe CLI Parameters').item.json.pdfPath }}"
+      },
+      "id": "read-generated-pdf",
+      "name": "Read Generated PDF",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [940, 320]
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "<TELEGRAM_CHAT_ID>",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "=Sentinel HA-NOC Report ({{ $('Prepare Safe CLI Parameters').item.json.mode }} / {{ $('Prepare Safe CLI Parameters').item.json.month }}) siap direview."
+        }
+      },
+      "id": "telegram-send-pdf",
+      "name": "Send PDF to NOC Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1160, 320],
+      "credentials": {
+        "telegramApi": {
+          "id": "<TELEGRAM_CREDENTIAL_ID>",
+          "name": "Telegram NOC Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Monthly Schedule (1st @ 08:00)": {
+      "main": [[{ "node": "Prepare Safe CLI Parameters", "type": "main", "index": 0 }]]
+    },
+    "On-Demand NOC Report Form": {
+      "main": [[{ "node": "Prepare Safe CLI Parameters", "type": "main", "index": 0 }]]
+    },
+    "Prepare Safe CLI Parameters": {
+      "main": [[{ "node": "Run Python NOC Report Generator", "type": "main", "index": 0 }]]
+    },
+    "Run Python NOC Report Generator": {
+      "main": [[{ "node": "Read Generated PDF", "type": "main", "index": 0 }]]
+    },
+    "Read Generated PDF": {
+      "main": [[{ "node": "Send PDF to NOC Telegram", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

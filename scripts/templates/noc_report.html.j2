@@ -269,6 +269,37 @@
     </tbody>
   </table>
 
+  {% if incident_notes %}
+  <h3 class="sub-head">Catatan Operasional &amp; Insiden (Input Operator / n8n)</h3>
+  <div style="border: 1px solid #374151; background: #f9fafb; padding: 8px 12px; border-radius: 3px; white-space: pre-wrap; font-size: 9.5pt; margin-bottom: 12px;">{{ incident_notes }}</div>
+  {% endif %}
+
+  {% if dynamic_panels %}
+  <h2 class="section-head">7. Metrik Panel Dinamis dari Dashboard Grafana ({{ dynamic_dash_title }})</h2>
+  <table class="noc-table">
+    <thead>
+      <tr>
+        <th>Nama Panel (Grafana UI)</th>
+        <th>Unit</th>
+        <th>Max</th>
+        <th>Avg (Mean)</th>
+        <th>95<sup>th</sup></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dp in dynamic_panels %}
+      <tr>
+        <td class="param-col">{{ dp.title }}</td>
+        <td>{{ dp.unit }}</td>
+        <td>{{ dp.max_val }}</td>
+        <td>{{ dp.avg_val }}</td>
+        <td>{{ dp.p95_val }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
   <div class="footer-note">
     Laporan ini digenerate secara otomatis oleh <strong>Sentinel HA-NOC Python Reporter</strong> menggunakan Grafana Service Account (Viewer) melalui Datasource Proxy API.
   </div>

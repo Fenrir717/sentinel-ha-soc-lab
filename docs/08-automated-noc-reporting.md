@@ -51,10 +51,14 @@ Replace manual dashboard screenshots with a reproducible **Python NOC Automation
    # Rapid lab verification (last 6 hours, 4 slices)
    python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode lab --hours 6 --out-dir .\reports
 
-   # Enterprise monthly report (4 weekly breakdowns)
-   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --month 2026-12 --out-dir .\reports
+   # Enterprise monthly report (4 weekly breakdowns) + Concept A dynamic dashboard panels + incident notes
+   python scripts/noc_report_generator.py --token-file ..\.noc_reporter_token --mode monthly --month 2026-12 --dashboard-uid sentinel-ha-noc-ccr1009 --incident-notes "Routine VRRP failover check passed; 0 ISP outages." --out-dir .\reports
    ```
    - Outputs both `reports/noc_report_<mode>.html` and `reports/noc_report_<mode>.pdf`.
+5. **Automate Scheduling & Telegram PDF Delivery with n8n (Concept C):**
+   - Import [`configs/noc/n8n-noc-monthly-reporter.json`](../configs/noc/n8n-noc-monthly-reporter.json) into n8n (`http://127.0.0.1:5679`).
+   - Attach your Telegram Bot credential & Chat ID on the `Send PDF to NOC Telegram` node and mount `scripts/` + `GRAFANA_TOKEN` into the runner environment.
+   - Supports both **Monthly Cron (`0 8 1 * *`)** and an **On-Demand n8n Web Form** where NOC engineers type incident/maintenance notes and receive the finished PDF directly in Telegram.
 
 ## Manual Step-by-Step Verification Guide (Grafana UI)
 Before relying on automation, NOC engineers can extract and verify every metric manually via the Grafana Web UI:

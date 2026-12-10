@@ -99,6 +99,38 @@ class GrafanaClient:
                 )
         return rules_out
 
+    def get_dashboard_panels(self, dashboard_uid: str) -> tuple[str, list[dict[str, Any]]]:
+        """Fetch dashboard title and Prometheus panel definitions (Concept A)."""
+        resp = self.session.get(
+            f"{self.base_url}/api/dashboards/uid/{dashboard_uid}", timeout=self.timeout
+        )
+        resp.raise_for_status()
+        dash = resp.json().get("dashboard", {})
+        dash_title = dash.get("title", dashboard_uid)
+
+        raw_panels: list[dict[str, Any]] = []
+        for p in dash.get("panels", []):
+            if p.get("type") == "row" and p.get("panels"):
+                raw_panels.extend(p["panels"])
+            elif p.get("type") != "row":
+                raw_panels.append(p)
+
+        extracted: list[dict[str, Any]] = []
+        for p in raw_panels:
+            unit = p.get("fieldConfig", {}).get("defaults", {}).get("unit", "short")
+            targets = []
+            for t in p.get("targets", []):
+                expr = (t.get("expr") or "").strip()
+                if not expr:
+                    continue
+                expr = expr.replace("$__rate_interval", "2m").replace("$__interval", "1m")
+                targets.append({"expr": expr, "legend": t.get("legendFormat", "")})
+            if targets:
+                extracted.append(
+                    {"title": p.get("title", "Untitled Panel"), "unit": unit, "targets": targets}
+                )
+        return dash_title, extracted
+
 
 def extract_series(results: list[dict[str, Any]]) -> tuple[list[dt.datetime], np.ndarray]:
     """Convert the first Prometheus matrix result into timestamps + float array."""
@@ -360,6 +392,9 @@ def main() -> int:
     parser.add_argument("--out-dir", default="./reports")
     parser.add_argument("--site-name", default="SENTINEL HA-NOC LAB")
     parser.add_argument("--provider-label", default="Primary WAN (CCR1) & Backup WAN (CCR2)")
+    parser.add_argument("--dashboard-uid", default="", help="Optional Grafana dashboard UID for dynamic panels (Concept A)")
+    parser.add_argument("--incident-notes", default="", help="Operational / ticket notes for Section 6")
+    parser.add_argument("--notes-file", default="", help="Optional text file containing incident notes")
     args = parser.parse_args()
 
     token = resolve_token(args)
@@ -481,7 +516,33 @@ def main() -> int:
     render_top_consumers(top_path, "TOP ACTIVE ENDPOINTS BY CONCURRENT SESSIONS (MKTXP)", top_items, "conns")
     charts_meta.append({"title": "Top Active Endpoints (Concurrent IP Connections)", "uri": top_path.resolve().as_uri()})
 
-    # 6. Render HTML & PDF
+    # 6. Concept A: Optional Dynamic Dashboard Panels from Grafana API
+    dynamic_dash_title = ""
+    dynamic_panels: list[dict[str, str]] = []
+    if args.dashboard_uid:
+        dynamic_dash_title, dash_panels = client.get_dashboard_panels(args.dashboard_uid)
+        for panel in dash_panels:
+            expr = panel["targets"][0]["expr"]
+            try:
+                _, arr = extract_series(client.query_range(ds_uid, expr, start_ts, end_ts, step_sec))
+                mx, avg, p95 = compute_stats(arr)
+            except Exception:
+                mx = avg = p95 = None
+            dynamic_panels.append(
+                {
+                    "title": panel["title"],
+                    "unit": panel["unit"],
+                    "max_val": f"{mx:.2f}" if mx is not None else "-",
+                    "avg_val": f"{avg:.2f}" if avg is not None else "-",
+                    "p95_val": f"{p95:.2f}" if p95 is not None else "-",
+                }
+            )
+
+    notes_text = args.incident_notes.strip()
+    if not notes_text and args.notes_file and Path(args.notes_file).exists():
+        notes_text = Path(args.notes_file).read_text(encoding="utf-8-sig").strip()
+
+    # 7. Render HTML & PDF
     tmpl_dir = Path(__file__).resolve().parent / "templates"
     env = Environment(loader=FileSystemLoader(str(tmpl_dir)), autoescape=True)
     template = env.get_template("noc_report.html.j2")
@@ -512,6 +573,9 @@ def main() -> int:
         availability=availability,
         charts=charts_meta,
         alerts=client.get_alert_rules(),
+        incident_notes=notes_text,
+        dynamic_dash_title=dynamic_dash_title,
+        dynamic_panels=dynamic_panels,
     )
     html_out.write_text(rendered_html, encoding="utf-8")
     export_pdf_with_edge(html_out, pdf_out)

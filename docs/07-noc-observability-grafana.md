@@ -32,7 +32,7 @@ Complement the security/log plane (Wazuh SIEM) with a lightweight, multi-vendor 
      3. Paste a PromQL query and click **Run queries** (`Shift + Enter`):
         - **Router Uptime (`Stat`):** `mktxp_system_uptime` → Unit: `Time → duration (s)`
         - **Interface Bandwidth (`Time series`):** `rate(mktxp_interface_rx_byte_total{name=~"ether1|ether4|vrrp.*"}[1m]) * 8 / 1e6` → Unit: `Mbps`
-        - **Packet Drops & Errors (`Time series`):** `rate(mktxp_interface_rx_drop_total[1m]) + rate(mktxp_interface_tx_drop_total[1m])` → Unit: `packets/sec (pps)`
+        - **Packet Drops & Errors (`Time series`):** `rate(mktxp_interface_rx_drop_total[1m]) + rate(mktxp_interface_tx_drop_total[1m])` → Unit: `packets/sec (pps)` *(recommended over `ops/s` for network interface telemetry)*
         - **ICMP Latency (`Time series`):** `probe_duration_seconds{job="blackbox_icmp"} * 1000` → Unit: `ms`
      4. Expand **`> Options`** below the query box → set **Legend** to `Custom` (e.g., `{{routerboard_name}}` or `{{routerboard_name}} {{name}}`).
      5. For **Enterprise Traffic & Capacity Reports:** in the right sidebar under **Legend → Values**, enable **`Last *`**, **`Mean` (Average)**, and **`Max` (Peak)**; export raw data via **Panel `⋮` → Inspect → Data → Download CSV** or use **Kiosk Mode** (`d` then `k`).

@@ -469,6 +469,54 @@
           ]
         }
       }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Interface Packet Errors & Drops",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "targets": [
+        {
+          "expr": "rate(mktxp_interface_rx_drop_total[1m]) + rate(mktxp_interface_tx_drop_total[1m])",
+          "legendFormat": "{{routerboard_name}} {{name}} Drops",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(mktxp_interface_rx_error_total[1m]) + rate(mktxp_interface_tx_error_total[1m])",
+          "legendFormat": "{{routerboard_name}} {{name}} Errors",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        }
+      }
     }
   ]
 }
