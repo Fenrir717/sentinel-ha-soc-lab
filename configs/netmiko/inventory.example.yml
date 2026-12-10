@@ -1,0 +1,19 @@
+# Sentinel HA-NOC — Sanitized Netmiko Router Inventory
+# Copy to local `inventory.yml` (gitignored) and inject credentials via env vars or SSH key.
+
+routers:
+  - name: CCR1-MASTER
+    device_type: mikrotik_routeros
+    host: 10.10.10.2
+    port: 22
+    username_env: NETMIKO_USER
+    password_env: NETMIKO_PASS
+    key_file_env: NETMIKO_KEY_FILE
+
+  - name: CCR2-BACKUP
+    device_type: mikrotik_routeros
+    host: 10.10.10.3
+    port: 22
+    username_env: NETMIKO_USER
+    password_env: NETMIKO_PASS
+    key_file_env: NETMIKO_KEY_FILE
