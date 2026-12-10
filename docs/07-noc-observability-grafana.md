@@ -44,7 +44,10 @@ Complement the security/log plane (Wazuh SIEM) with a lightweight, multi-vendor 
      | `NOC-Availability` | **VRRP Failover (CCR2-BACKUP Active)** | `mktxp_interface_running{routerboard_name="CCR2-BACKUP",name="vrrp-lan"} > 0` for `0s` | `critical` |
      | `NOC-Hardware` | **MikroTik CPU Temperature High (> 60 C)** | `mktxp_system_cpu_temperature > 60` for `3m` | `warning` |
      | `NOC-Performance` | **WAN ICMP Latency High (> 50 ms)** | `probe_duration_seconds{job="blackbox_icmp"} * 1000 > 50` for `3m` | `warning` |
-   - **Telegram Contact Point & Readable Notification Template:** Create Contact Point `Telegram NOC Alerts` (type `Telegram`), set **Optional Telegram settings → Parse mode: `None`** *(prevents `400 Bad Request` HTML entity errors)*, attach the custom Go template [`configs/noc/grafana-telegram-template.json`](../configs/noc/grafana-telegram-template.json) (`{{ template "noc.telegram.message" . }}`) so alerts render cleanly without noisy raw labels/URLs, verify via **Test**, and route **Default Notification Policy** to `Telegram NOC Alerts`.
+   - **Telegram Contact Point & Readable Notification Template:**
+     1. Open **Alerting → Contact points → Notification templates → `+ Add notification template`**, name it `noc.telegram.message`, and paste the Go template from [`configs/noc/grafana-telegram-template.json`](../configs/noc/grafana-telegram-template.json) (removes noisy raw labels & silence URLs).
+     2. In **Contact points → `+ Create contact point`**, name it `Telegram NOC Alerts` (type `Telegram`), enter your BOT API Token & Chat ID, expand **Optional Telegram settings**, set **Message** to `{{ template "noc.telegram.message" . }}`, and set **Parse mode** to **`None`** *(prevents `400 Bad Request` HTML entity errors)*.
+     3. Click **Test → Send test notification**, save, then route **Notification policies → Default policy** to `Telegram NOC Alerts`.
 
 ## Production Hardening Blueprint (Real-World Enterprise Deployment)
 While the lab uses simplified credentials inside an isolated VLAN (`10.10.10.0/24`), deploying this NOC stack into a **real production enterprise** requires the following security hardening:
