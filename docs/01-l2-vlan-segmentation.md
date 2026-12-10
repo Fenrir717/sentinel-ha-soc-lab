@@ -17,22 +17,27 @@ Safely partition a single physical **Linksys LGS328C (24-Port Gigabit + 4× 10G 
 3. **Ingress Filtering (`Enabled`):** Prevents **VLAN Hopping** by dropping any frame arriving on a port with a VLAN tag not belonging to that port's egress list.
 
 ## Step-by-Step Deployment Guide (Linksys LGS328C Web GUI)
-1. **Out-of-Band Management Access:**
-   - Connect workstation Ethernet to **Port 24** (`VLAN 1`) and assign a temporary static IP (`192.168.1.10/24`).
-   - Open `http://192.168.1.251` in a browser and log in (after factory reset if needed, immediately rotate the default password).
-2. **Create Isolated 802.1Q VLANs (`VLAN Management → VLAN Settings`):**
-   - Add **VLAN ID `100`**, Name `WANUPSTREAM`.
-   - Add **VLAN ID `10`**, Name `LANLAB`.
-3. **Assign Access Ports & Remove from Default VLAN (`VLAN Management → Port to VLAN`):**
-   - Select **VLAN `100`**: set Ports **`1`, `3`, `7`** to **Untagged** (leave all others Excluded).
-   - Select **VLAN `10`**: set Ports **`4`, `5`, `6`** to **Untagged**.
-   - Select **VLAN `1` (`default`)**: set Ports **`1–7`** to **Excluded** *(keep Ports `8–28` Untagged so Port 24 remains reachable)*.
-4. **Configure PVID & Ingress Filtering (`VLAN Management → Port Settings`):**
-   - Set Ports **`1`, `3`, `7`** → **PVID `100`**, **Ingress Filtering: `Enabled`**, **Frame Type: `Admit Only Untagged`**.
-   - Set Ports **`4`, `5`, `6`** → **PVID `10`**, **Ingress Filtering: `Enabled`**, **Frame Type: `Admit Only Untagged`**.
-5. **Persist Configuration:**
-   - Click **Save** (`Running Configuration → Startup Configuration`) so VLAN partitioning survives power cycles.
-   - Re-patch workstation Ethernet from Port 24 to **Port 6 (`VLAN 10`)** and configure static IP `10.10.10.50/24` (Gateway `10.10.10.1`).
+
+### Step 1 — Out-of-Band Management Access
+- Connect workstation Ethernet to **Port 24** (`VLAN 1`) and assign a temporary static IP (`192.168.1.10/24`).
+- Open `http://192.168.1.251` in a browser and log in (after factory reset if needed, immediately rotate the default password).
+
+### Step 2 — Create Isolated 802.1Q VLANs (`VLAN Management → VLAN Settings`)
+- Add **VLAN ID `100`**, Name `WANUPSTREAM`.
+- Add **VLAN ID `10`**, Name `LANLAB`.
+
+### Step 3 — Assign Access Ports & Exclude from Default VLAN (`VLAN Management → Port to VLAN`)
+- Select **VLAN `100`**: set Ports **`1`, `3`, `7`** to **Untagged** (leave all others Excluded).
+- Select **VLAN `10`**: set Ports **`4`, `5`, `6`** to **Untagged**.
+- Select **VLAN `1` (`default`)**: set Ports **`1–7`** to **Excluded** *(keep Ports `8–28` Untagged so Port 24 remains reachable)*.
+
+### Step 4 — Configure PVID & Ingress Filtering (`VLAN Management → Port Settings`)
+- Set Ports **`1`, `3`, `7`** → **PVID `100`**, **Ingress Filtering: `Enabled`**, **Frame Type: `Admit Only Untagged`**.
+- Set Ports **`4`, `5`, `6`** → **PVID `10`**, **Ingress Filtering: `Enabled`**, **Frame Type: `Admit Only Untagged`**.
+
+### Step 5 — Persist Configuration & Re-Patch to LAN
+- Click **Save** (`Running Configuration → Startup Configuration`) so VLAN partitioning survives power cycles.
+- Re-patch workstation Ethernet from Port 24 to **Port 6 (`VLAN 10`)** and configure static IP `10.10.10.50/24` (Gateway `10.10.10.1`).
 
 ## Production Hardening Blueprint (Real-World Enterprise Deployment)
 While the lab partitions a single managed switch for dual-zone isolation, deploying Layer-2 segmentation in a **real production enterprise** requires the following hardening controls:

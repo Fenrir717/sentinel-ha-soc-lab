@@ -21,37 +21,42 @@ Because the upstream lab link sits behind an enterprise firewall with **Layer-7 
 | **L7** | Attack simulation payloads over `80/443` triggering upstream DPI | 1-command **Air-Gap Mode** kill-switch ([airgap-killswitch.rsc](../configs/mikrotik/airgap-killswitch.rsc)) disables `LAB-INET-ALLOW` while keeping `10.10.10.0/24` 100% operational |
 
 ## Step-by-Step Deployment Guide (MikroTik WinBox Terminal)
-1. **Initial Access via WinBox:**
-   - Connect laptop (`Port 6`, `VLAN 10`, `10.10.10.50/24`) and open **WinBox** (`Neighbors` tab on `ether4` LAN side).
-   - Reset routers to clean baseline if previously used (`/system reset-configuration no-defaults=yes keep-users=yes`).
-2. **Apply Master & Backup Configs:**
-   - On **CCR1-MASTER**, open **New Terminal** and apply [`configs/mikrotik/ccr1-master-vrrp-zeroleak.rsc`](../configs/mikrotik/ccr1-master-vrrp-zeroleak.rsc) (sets `ether4` `10.10.10.2/24`, `vrrp1-lan` `VRID 10` Priority `200`, VIP `10.10.10.1/32`, Netwatch `1.1.1.1`, 15 Zero-Leak firewall rules, NTP, and remote syslog `10.10.10.50:514`).
-   - On **CCR2-BACKUP**, open **New Terminal** and apply [`configs/mikrotik/ccr2-backup-vrrp-zeroleak.rsc`](../configs/mikrotik/ccr2-backup-vrrp-zeroleak.rsc) (`ether4` `10.10.10.3/24`, `vrrp-lan` `VRID 10` Priority `100`, VIP `10.10.10.1/32`, and identical 15 Zero-Leak rules).
-3. **Verify VRRP, Firewall & Logging State:**
-   ```routeros
-   /interface vrrp print detail
-   /ip address print
-   /ip firewall filter print stats
-   /tool netwatch print
-   /system logging print
-   ```
-4. **Verify Zero-Leak & Failover from Workstation (`10.10.10.50`):**
-   ```powershell
-   # 1. Allowed public DNS/ICMP
-   ping -n 3 -S 10.10.10.50 1.1.1.1
-   # 2. Blocked RFC1918 upstream (must 100% drop & log LAB-BLOCK-CORP)
-   ping -n 2 -S 10.10.10.50 172.31.254.254
-   # 3. Blocked non-allowlisted port (must fail & log LAB-EGRESS-DROP)
-   Test-NetConnection -ComputerName 1.1.1.1 -Port 22
-   ```
-   - **Failover Test:** Start a continuous `ping -t -S 10.10.10.50 1.1.1.1`, disable `ether1` on CCR1 (`/interface ethernet disable ether1`), observe `~2s` failover to CCR2, then re-enable `ether1` to verify automatic preemption.
-5. **Toggle Air-Gap Mode Before Offensive Testing:**
-   ```routeros
-   # Engage Air-Gap Mode (run on BOTH CCR1 and CCR2)
-   /ip firewall filter disable [find comment~"LAB-INET-ALLOW"]
-   # Restore allowlisted internet egress
-   /ip firewall filter enable [find comment~"LAB-INET-ALLOW"]
-   ```
+
+### Step 1 — Initial Access via WinBox
+- Connect workstation (`Port 6`, `VLAN 10`, `10.10.10.50/24`) and open **WinBox** (`Neighbors` tab on `ether4` LAN side).
+- Reset routers to clean baseline if previously used (`/system reset-configuration no-defaults=yes keep-users=yes`).
+
+### Step 2 — Apply Master & Backup Configurations
+- On **CCR1-MASTER**, open **New Terminal** and apply [`configs/mikrotik/ccr1-master-vrrp-zeroleak.rsc`](../configs/mikrotik/ccr1-master-vrrp-zeroleak.rsc) (sets `ether4` `10.10.10.2/24`, `vrrp1-lan` `VRID 10` Priority `200`, VIP `10.10.10.1/32`, Netwatch `1.1.1.1`, 15 Zero-Leak firewall rules, NTP, and remote syslog `10.10.10.50:514`).
+- On **CCR2-BACKUP**, open **New Terminal** and apply [`configs/mikrotik/ccr2-backup-vrrp-zeroleak.rsc`](../configs/mikrotik/ccr2-backup-vrrp-zeroleak.rsc) (`ether4` `10.10.10.3/24`, `vrrp-lan` `VRID 10` Priority `100`, VIP `10.10.10.1/32`, and identical 15 Zero-Leak rules).
+
+### Step 3 — Verify VRRP, Firewall & Logging State
+```routeros
+/interface vrrp print detail
+/ip address print
+/ip firewall filter print stats
+/tool netwatch print
+/system logging print
+```
+
+### Step 4 — Verify Zero-Leak & Failover from Workstation (`10.10.10.50`)
+```powershell
+# 1. Allowed public DNS/ICMP
+ping -n 3 -S 10.10.10.50 1.1.1.1
+# 2. Blocked RFC1918 upstream (must 100% drop & log LAB-BLOCK-CORP)
+ping -n 2 -S 10.10.10.50 172.31.254.254
+# 3. Blocked non-allowlisted port (must fail & log LAB-EGRESS-DROP)
+Test-NetConnection -ComputerName 1.1.1.1 -Port 22
+```
+- **Failover Test:** Start a continuous `ping -t -S 10.10.10.50 1.1.1.1`, disable `ether1` on CCR1 (`/interface ethernet disable ether1`), observe `~2s` failover to CCR2, then re-enable `ether1` to verify automatic preemption.
+
+### Step 5 — Toggle Air-Gap Mode Before Offensive Testing
+```routeros
+# Engage Air-Gap Mode (run on BOTH CCR1 and CCR2)
+/ip firewall filter disable [find comment~"LAB-INET-ALLOW"]
+# Restore allowlisted internet egress
+/ip firewall filter enable [find comment~"LAB-INET-ALLOW"]
+```
 
 ## Live Hardware Verification Results
 1. **Zero-Leak Enforcement (`10.10.10.50`):**

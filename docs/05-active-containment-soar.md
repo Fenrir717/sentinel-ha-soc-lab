@@ -28,15 +28,18 @@ Rather than introducing an inline IPS single point of failure in the data plane,
 4. **Auto-Expiring Containment (`timeout=00:10:00`):** Every dynamic `SOC-BLACKLIST` entry expires automatically after 10 minutes.
 
 ## Step-by-Step Deployment Guide
-1. **Configure Both MikroTik Routers (`CCR1` & `CCR2`):**
-   - Apply [`configs/mikrotik/soar-active-containment.rsc`](../configs/mikrotik/soar-active-containment.rsc) in WinBox Terminal on **both** `10.10.10.2` and `10.10.10.3`.
-2. **Verify REST API Access from SIEM Host (`10.10.10.50`):**
-   ```powershell
-   curl.exe -s -u "soar-api:<SOAR_API_PASSWORD>" "http://10.10.10.2/rest/system/identity"
-   curl.exe -s -u "soar-api:<SOAR_API_PASSWORD>" "http://10.10.10.3/rest/system/identity"
-   ```
-3. **Deploy Active Containment Branch in n8n (`http://127.0.0.1:5679`):**
-   - Import the sanitized workflow [`configs/soar/wazuh-mini-soar-active-containment.json`](../configs/soar/wazuh-mini-soar-active-containment.json), insert your local `soar-api` password and Telegram credentials, and publish the workflow (`n8n publish:workflow`).
+
+### Step 1 — Configure Both MikroTik Routers (`CCR1` & `CCR2`)
+Apply [`configs/mikrotik/soar-active-containment.rsc`](../configs/mikrotik/soar-active-containment.rsc) in WinBox Terminal on **both** `10.10.10.2` and `10.10.10.3`.
+
+### Step 2 — Verify REST API Access from SIEM Host (`10.10.10.50`)
+```powershell
+curl.exe -s -u "soar-api:<SOAR_API_PASSWORD>" "http://10.10.10.2/rest/system/identity"
+curl.exe -s -u "soar-api:<SOAR_API_PASSWORD>" "http://10.10.10.3/rest/system/identity"
+```
+
+### Step 3 — Deploy Active Containment Branch in n8n (`http://127.0.0.1:5679`)
+Import [`configs/soar/wazuh-mini-soar-active-containment.json`](../configs/soar/wazuh-mini-soar-active-containment.json), insert your local `soar-api` password and Telegram credentials, and publish the workflow (`n8n publish:workflow`).
 
 ## Live Hardware Verification Output (`2026-12-07 14:12:20 WIB`)
 Triggered a `Rule 100111` (Level 10 — MITRE `T1110` Brute Force) alert for simulated attacker `10.10.10.99`, followed by an anti-lockout guardrail test targeting admin IP `10.10.10.50`:

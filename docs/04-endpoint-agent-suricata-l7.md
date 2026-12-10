@@ -12,7 +12,7 @@
 
 ## Step-by-Step Deployment Guide (VirtualBox VM + Wazuh Agent + Suricata 7 + VirusTotal AR)
 
-### 1. Provision VM & Open Host Firewall (Windows Host)
+### Step 1 — Provision VM & Open Host Firewall (Windows Host)
 ```powershell
 # Allow Wazuh Agent enrollment/telemetry strictly from VLAN 10 lab subnet (Run as Admin)
 New-NetFirewallRule -DisplayName "Wazuh Agent Lab (TCP 1514-1515)" -Direction Inbound -Protocol TCP -LocalPort 1514,1515 -RemoteAddress 10.10.10.0/24 -Action Allow -Profile Any
@@ -23,7 +23,7 @@ VBoxManage modifyvm "ubuntu-target-61" --memory 2048 --cpus 2 --nic1 bridged --b
 ```
 - Install **Ubuntu Server 24.04.5 LTS** with static IP **`10.10.10.61/24`**, Gateway **`10.10.10.1`**, DNS **`1.1.1.1,8.8.8.8`**, and **OpenSSH Server** enabled.
 
-### 2. Install Wazuh Agent, `auditd`, & Suricata 7.0.3 (Inside `ubuntu-target-61`)
+### Step 2 — Install Wazuh Agent, `auditd`, & Suricata 7.0.3 (Inside `ubuntu-target-61`)
 ```bash
 sudo apt-get update && sudo apt-get install -y curl gnupg jq auditd audispd-plugins suricata
 
@@ -36,7 +36,7 @@ sudo WAZUH_MANAGER="10.10.10.50" WAZUH_AGENT_NAME="ubuntu-target-61" apt-get ins
 sudo systemctl enable --now auditd wazuh-agent
 ```
 
-### 3. Configure `auditd`, Suricata L7, FIM & Active Response (`ubuntu-target-61`)
+### Step 3 — Configure `auditd`, Suricata L7, FIM & Active Response (`ubuntu-target-61`)
 ```bash
 # 1. Load kernel auditd rules
 sudo cp soc-audit.rules /etc/audit/rules.d/soc-audit.rules && sudo augenrules --load
@@ -54,10 +54,10 @@ sudo chown root:wazuh /var/ossec/active-response/bin/remove-threat.sh
 ```
 - Merge [`configs/wazuh/agent-ossec-snippet.conf`](../configs/wazuh/agent-ossec-snippet.conf) into `/var/ossec/etc/ossec.conf` on `ubuntu-target-61` and run `sudo systemctl restart wazuh-agent`.
 
-### 4. Enable VirusTotal API, Custom Suricata MITRE Rules & Alert Tuning (Wazuh Manager)
+### Step 4 — Enable VirusTotal API, Custom Suricata MITRE Rules & Alert Tuning (Wazuh Manager)
 - Deploy [`configs/wazuh/suricata_soc_rules.xml`](../configs/wazuh/suricata_soc_rules.xml) and [`configs/wazuh/virustotal-active-response-snippet.conf`](../configs/wazuh/virustotal-active-response-snippet.conf) (inserting your local VirusTotal API key) on `wazuh.manager`, validate with `wazuh-analysisd -t`, and restart via `wazuh-control restart`.
 
-### 5. Safe Intra-VLAN Verification Commands (`10.10.10.50 → 10.10.10.61`)
+### Step 5 — Safe Intra-VLAN Verification Commands (`10.10.10.50 → 10.10.10.61`)
 ```bash
 # A. Trigger VirusTotal + Active Response auto-delete with harmless EICAR test string (on VM)
 printf '%s\n' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' | sudo tee /opt/soc-test/eicar-vt-soar-test.com >/dev/null
